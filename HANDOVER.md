@@ -76,6 +76,22 @@ a fresh chat session to reset token cost._
   in the suite; the no-context guardrail path is exercised for real since it short-circuits
   before calling Claude at all).
 
+## Current progress (P8 complete — docs done, only credentials + recording remain)
+- README.md, docs/architecture.md (ASCII diagram + AWS mapping/runbook), docs/demo-script.md
+  (timed recording script), docs/PPT-outline.md (slide-by-slide, tied to live numbers not
+  invented ones) all written.
+- Closed a real spec gap found on review: SPEC.md's acceptance criteria wanted a drift-*over-time*
+  chart; only the snapshot bar chart was wired to the frontend even though the backend
+  timeseries endpoint already existed and was tested. Added a feature-selectable line chart to
+  CompliancePage.jsx — verified against the live server (correct response shape, build clean).
+- Fixed two doc/reality drifts in CLAUDE.md caught on review: `drift.py`'s actual location
+  (`services/`, not `ml/`), and the real seeded usernames (`officer1` not `officer`, etc. — the
+  original P0 doc was written before P4's auth design settled on the "1" suffix).
+- **Everything left is P9 and needs the user**: real Postgres credentials + `python -m
+  app.data.seed` against them, a real `ANTHROPIC_API_KEY`, the roll number for file naming, and
+  someone to actually record the screen (no browser tool available here). Code/docs/tests are
+  done; nothing else is blocked on more building.
+
 ## Current progress (P7 complete — full stack running end-to-end)
 - React frontend built and wired to every backend endpoint: LoginPage, AssessPage (applicant
   picker + manual entry, ShapWaterfall chart, NL summary), AuditPage (search, detail modal,
