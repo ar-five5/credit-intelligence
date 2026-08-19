@@ -170,6 +170,29 @@ def test_assistant_query_no_matching_docs_returns_guardrail_message(client, monk
     assert resp.json()["sources"] == []
 
 
+def test_assistant_query_claude_api_error_returns_clean_502(client, db_session, monkeypatch):
+    """A Claude API failure (bad key, rate limit, network) must surface as a clean JSON error,
+    never as a raw unhandled 500 — found via manual integration testing against a real (but
+    invalid) API key."""
+    import anthropic
+    import httpx
+
+    db_session.add(PolicyDoc(title="Doc", chunk_text="text", embedding=[1.0, 0.0, 0.0]))
+    db_session.commit()
+
+    def _raise(question, chunks):
+        raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+
+    monkeypatch.setattr(assistant_module, "embed_text", lambda question: [1.0, 0.0, 0.0])
+    monkeypatch.setattr(assistant_module, "generate_grounded_answer", _raise)
+
+    headers = auth_headers(client, "officer")
+    resp = client.post("/assistant/query", json={"question": "test"}, headers=headers)
+    assert resp.status_code == 502
+    assert resp.headers["content-type"].startswith("application/json")
+    assert "detail" in resp.json()
+
+
 def test_list_applicants(client, db_session):
     db_session.add(Applicant(applicant_id="SYN-A1", region="north", true_label=1, is_synthetic=True, **MANUAL_FEATURES))
     db_session.add(Applicant(applicant_id="SYN-A2", region="south", true_label=0, is_synthetic=True, **MANUAL_FEATURES))

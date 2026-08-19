@@ -24,6 +24,8 @@ npm-debug.log*
 backend/app/data/synthetic_applicants.csv
 backend/app/models_store/*.joblib
 backend/app/models_store/*.meta.json
+backend/*.db
+backend/*.sqlite
 *.log
 
 # OS / editor
