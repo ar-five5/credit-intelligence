@@ -76,6 +76,25 @@ a fresh chat session to reset token cost._
   in the suite; the no-context guardrail path is exercised for real since it short-circuits
   before calling Claude at all).
 
+## Current progress (P7 complete — full stack running end-to-end)
+- React frontend built and wired to every backend endpoint: LoginPage, AssessPage (applicant
+  picker + manual entry, ShapWaterfall chart, NL summary), AuditPage (search, detail modal,
+  re-explain, verify-chain), CompliancePage (approval/accuracy by region, disparate-impact,
+  mitigation comparison, drift), AssistantPage (grounded chat). Role-gated nav + routes,
+  SyntheticBanner throughout.
+- **Verified end-to-end over real HTTP**, not just component code review: ran the actual backend
+  (SQLite-backed, fully seeded — `backend/demo_dryrun.db`, gitignored) + `npm run dev`, then
+  curl-tested every endpoint the UI calls (CORS preflight, login, applicants, score, audit
+  list/detail/verify-chain/re-explain, compliance role-gating, assistant). All response shapes
+  match what the components expect exactly. `npm run build` succeeds (713 modules, no errors).
+- **No browser-automation tool is available in this environment** — could not literally click
+  through the rendered UI. Both servers are left running right now
+  (backend :8000, frontend http://localhost:5173) so the user can open it and look themselves;
+  login as `officer1/Officer@123`, `compliance1/Compliance@123`, or `admin1/Admin@123`.
+- **Bug found and fixed during this check**: an unhandled Claude API error was leaking as a raw
+  500 text/plain response instead of clean JSON — routers/assistant.py now catches
+  `anthropic.APIError` and returns a proper 502 with a detail message. 60 backend tests passing.
+
 ## Current progress (P2 complete)
 - `app/data/seed.py` written and **dry-run verified twice against throwaway SQLite files**
   (couldn't test against real Postgres yet — no credentials). Idempotent: seeds 3 demo users,
