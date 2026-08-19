@@ -17,7 +17,8 @@ import pandas as pd
 from app.ml.features import FEATURE_COLUMNS  # single source of truth for feature names
 
 RNG_SEED = 42
-N_APPLICANTS = 1000
+N_APPLICANTS = 10_000
+DEFAULT_REPAYMENT_THRESHOLD = 0.37
 REGIONS = ["north", "south", "east", "west"]
 REGION_WEIGHTS = [0.28, 0.24, 0.24, 0.24]
 # Infra disadvantage factor — suppresses infra-sensitive proxies only, NOT true creditworthiness.
@@ -52,7 +53,9 @@ def generate_synthetic_applicants(n: int = N_APPLICANTS, seed: int = RNG_SEED) -
     device_app_tenure_months = np.round(np.clip(tenure_true * infra, 0, 48)).astype(int)
 
     # Ground truth from the REGION-INDEPENDENT latent propensity (not the suppressed proxies).
-    true_label = (true_propensity + rng.normal(0, 0.08, n) >= 0.5).astype(int)
+    true_label = (
+        true_propensity + rng.normal(0, 0.08, n) >= DEFAULT_REPAYMENT_THRESHOLD
+    ).astype(int)
 
     df = pd.DataFrame({
         "applicant_id": [f"SYN-{i:05d}" for i in range(1, n + 1)],

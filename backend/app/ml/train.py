@@ -10,10 +10,18 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import GradientBoostingClassifier
-from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.metrics import (
+    accuracy_score,
+    confusion_matrix,
+    f1_score,
+    precision_score,
+    recall_score,
+    roc_auc_score,
+)
 from sklearn.model_selection import train_test_split
 
 from app.ml.features import FEATURE_COLUMNS
+from app.ml.scorer import APPROVE_MAX
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "synthetic_applicants.csv"
 MODELS_DIR = Path(__file__).resolve().parent.parent / "models_store"
@@ -39,6 +47,14 @@ MITIGATED_FEATURE_COLUMNS = [c for c in FEATURE_COLUMNS if c not in
                              ("utility_bill_timeliness", "device_app_tenure_months")]
 
 
+def _false_positive_rate(labels: np.ndarray, predictions: np.ndarray) -> float:
+    negatives = labels == 0
+    if not negatives.any():
+        return 0.0
+    false_positives = ((predictions == 1) & negatives).sum()
+    return float(false_positives / negatives.sum())
+
+
 #model-versioning
 def train_and_version_model(version: str = "v1", feature_list: list[str] | None = None, is_active: bool = True) -> dict:
     feature_list = feature_list or FEATURE_COLUMNS
@@ -56,13 +72,23 @@ def train_and_version_model(version: str = "v1", feature_list: list[str] | None 
 
     proba_test = model.predict_proba(X_test)[:, 1]
     pred_test = (proba_test >= 0.5).astype(int)
+    risk_test = 1.0 - proba_test
+    approved_test = (risk_test < APPROVE_MAX).astype(int)
     auc = float(roc_auc_score(y_test, proba_test))
     accuracy = float(accuracy_score(y_test, pred_test))
+    precision = float(precision_score(y_test, pred_test, zero_division=0))
+    recall = float(recall_score(y_test, pred_test, zero_division=0))
+    f1 = float(f1_score(y_test, pred_test, zero_division=0))
+    matrix = confusion_matrix(y_test, pred_test, labels=[0, 1]).tolist()
 
     accuracy_by_group = {}
+    approval_rate_by_group = {}
+    false_positive_rate_by_group = {}
     for region in sorted(set(region_test)):
         mask = region_test == region
         accuracy_by_group[region] = float(accuracy_score(y_test[mask], pred_test[mask]))
+        approval_rate_by_group[region] = float(approved_test[mask].mean())
+        false_positive_rate_by_group[region] = _false_positive_rate(y_test[mask], pred_test[mask])
 
     drift_baseline = {col: _quantile_baseline(df[col]) for col in feature_list}
 
@@ -79,7 +105,17 @@ def train_and_version_model(version: str = "v1", feature_list: list[str] | None 
         "version": version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
         "feature_list": feature_list,
-        "metrics": {"auc": auc, "accuracy": accuracy, "accuracy_by_group": accuracy_by_group},
+        "metrics": {
+            "auc": auc,
+            "precision": precision,
+            "recall": recall,
+            "f1": f1,
+            "confusion_matrix": matrix,
+            "accuracy": accuracy,
+            "accuracy_by_group": accuracy_by_group,
+            "approval_rate_by_group": approval_rate_by_group,
+            "false_positive_rate_by_group": false_positive_rate_by_group,
+        },
         "drift_baseline": drift_baseline,
         "artifact_path": artifact_path.relative_to(BACKEND_ROOT).as_posix(),
         "background_path": background_path.relative_to(BACKEND_ROOT).as_posix(),
@@ -93,7 +129,12 @@ def train_and_version_model(version: str = "v1", feature_list: list[str] | None 
 
 def main() -> None:
     meta = train_and_version_model("v1")
-    print(f"Trained {meta['version']}: AUC={meta['metrics']['auc']:.3f} accuracy={meta['metrics']['accuracy']:.3f}")
+    print(
+        f"Trained {meta['version']}: AUC={meta['metrics']['auc']:.3f} "
+        f"precision={meta['metrics']['precision']:.3f} "
+        f"recall={meta['metrics']['recall']:.3f} F1={meta['metrics']['f1']:.3f} "
+        f"accuracy={meta['metrics']['accuracy']:.3f}"
+    )
     print("Accuracy by region:", meta["metrics"]["accuracy_by_group"])
 
     # Bias-mitigation comparison variant — never used for live scoring (is_active=False),
@@ -101,8 +142,13 @@ def main() -> None:
     mitigated = train_and_version_model(
         "v1-mitigated", feature_list=MITIGATED_FEATURE_COLUMNS, is_active=False
     )
-    print(f"Trained {mitigated['version']} (bias-mitigation comparison, not used for live scoring): "
-          f"AUC={mitigated['metrics']['auc']:.3f} accuracy={mitigated['metrics']['accuracy']:.3f}")
+    print(
+        f"Trained {mitigated['version']} (bias-mitigation comparison, not used for live scoring): "
+        f"AUC={mitigated['metrics']['auc']:.3f} "
+        f"precision={mitigated['metrics']['precision']:.3f} "
+        f"recall={mitigated['metrics']['recall']:.3f} F1={mitigated['metrics']['f1']:.3f} "
+        f"accuracy={mitigated['metrics']['accuracy']:.3f}"
+    )
 
 
 if __name__ == "__main__":

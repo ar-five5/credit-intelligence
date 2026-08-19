@@ -13,12 +13,6 @@ MANUAL_FEATURES = {
 }
 
 
-def test_health(client):
-    resp = client.get("/health")
-    assert resp.status_code == 200
-    assert resp.json()["status"] == "ok"
-
-
 def test_login_success(client):
     resp = client.post("/auth/login", json={"username": "officer1", "password": "Officer@123"})
     assert resp.status_code == 200

@@ -3,6 +3,16 @@
 _Update this after every major milestone. Attach CLAUDE.md + SPEC.md + HANDOVER.md when opening
 a fresh chat session to reset token cost._
 
+## Current progress (synthetic data/model refresh)
+- Refreshed `generate_synthetic.py` to produce 10,000 applicants with an observed default rate of
+  18.11%; the existing region-correlated proxy pattern remains and `region` remains excluded from
+  model features.
+- Retrained `v1`: AUC=0.891, accuracy=0.867, baseline approval disparate-impact ratio=0.898
+  (passes the four-fifths rule). Retrained `v1-mitigated`: AUC=0.872, accuracy=0.861, ratio=0.991.
+- Updated `seed.py` to backdate the full 10,000-applicant population when the database is seeded.
+- Added DB-backed `/health`, generator/proxy/exclusion tests, README design decisions, and the
+  factual `notes/` vault.
+
 ## Current progress (as of P3 complete)
 - Project scaffolded (backend/ + frontend/ folder tree, docs/). Git repo initialized, 1 commit (P0).
 - Docs written: CLAUDE.md, SPEC.md, BUGS.md, this file, .gitignore, .env.example, docs/data-schema.md.

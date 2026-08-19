@@ -27,7 +27,7 @@ SEEDED_USERS = [
     ("compliance1", "Compliance@123", "compliance"),
     ("admin1", "Admin@123", "admin"),
 ]
-N_HISTORICAL_RECORDS = 1000  # full synthetic population, so the live audit log matches the
+N_HISTORICAL_RECORDS = 10_000  # full synthetic population, so the live audit log matches the
 # full-population bias audit exactly (a smaller subset introduces sampling noise on the
 # disparate-impact ratio, which is confusing to reconcile with services.bias.mitigation_comparison)
 HISTORY_DAYS = 90

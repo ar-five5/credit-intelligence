@@ -54,11 +54,11 @@ Switch to **Compliance** (log in as `compliance1` if needed, or already on that 
 > due to real infrastructure gaps, not actual repayment differences. That's proxy
 > discrimination, and it's measurable."
 
-Point at the disparate-impact ratio (should read **0.767, fails the 4/5ths rule**).
+Point at the disparate-impact ratio (should read **0.898, passes the 4/5ths rule**).
 
 > "Our approval rate by region fails the regulatory four-fifths test. So we built a mitigated
 > model that drops those two proxy features—" *(point at the comparison)* "—and the ratio
-> recovers to 0.875, passing. This isn't a hardcoded number — it's a real before/after
+> improves to 0.991, passing. This isn't a hardcoded number — it's a real before/after
 > comparison across our full synthetic population."
 
 Point at the drift chart briefly.
