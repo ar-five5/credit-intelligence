@@ -1,7 +1,7 @@
 """ORM tables. Schema mirrors docs/data-schema.md — keep both in sync."""
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, Float, ForeignKey, Integer, JSON, String, Text, ARRAY
+from sqlalchemy import Boolean, Float, ForeignKey, Integer, JSON, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db import Base
@@ -47,7 +47,11 @@ class AuditRecord(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     applicant_id: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    created_at: Mapped[datetime] = mapped_column(default=_utcnow, index=True)
+    # Stored as ISO-8601 text (not DateTime) so the exact string that was hashed at insert time
+    # round-trips byte-for-byte on read — a native DateTime column can reformat on re-fetch
+    # (precision/tz differences across SQLite vs Postgres), which would break hash verification
+    # on legitimate, untampered records. ISO-8601 strings still sort chronologically.
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
     actor_user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     model_version: Mapped[str] = mapped_column(String(16), nullable=False)
 
@@ -82,4 +86,6 @@ class PolicyDoc(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     title: Mapped[str] = mapped_column(String(128), nullable=False)
     chunk_text: Mapped[str] = mapped_column(Text, nullable=False)
-    embedding: Mapped[list] = mapped_column(ARRAY(Float), nullable=False)
+    # JSON (not ARRAY) — portable across Postgres and SQLite; embeddings are consumed in Python
+    # (VECTOR_BACKEND=pg_cosine), so no DB-side vector column type is needed.
+    embedding: Mapped[list] = mapped_column(JSON, nullable=False)

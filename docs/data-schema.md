@@ -36,7 +36,7 @@ No real individuals, no real PII.
 |---|---|---|
 | id | serial PK | |
 | applicant_id | text | FK-like ref to `applicants.applicant_id` |
-| created_at | timestamptz | assessment timestamp |
+| created_at | text (ISO-8601) | assessment timestamp; stored as text so the hashed string round-trips exactly (see audit_logger.py) |
 | actor_user_id | int | who ran the assessment |
 | model_version | text | e.g. `v1` |
 | feature_values | jsonb | full snapshot of inputs at decision time |
@@ -69,7 +69,7 @@ makes any out-of-band tamper detectable via `GET /audit/verify-chain`.
 | id | serial PK | |
 | title | text | |
 | chunk_text | text | synthetic lending-policy paragraph |
-| embedding | float8[] | 384-d; swap to `vector(384)` if `VECTOR_BACKEND=pgvector` |
+| embedding | jsonb | list[float], 384-d; portable across Postgres/SQLite; swap to `vector(384)` if `VECTOR_BACKEND=pgvector` |
 
 ## 2. Key API JSON shapes
 

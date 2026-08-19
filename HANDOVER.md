@@ -20,11 +20,27 @@ a fresh chat session to reset token cost._
   accuracy=0.776. **Disparate impact ratio (approval rate, min/max by region) = 0.767 — fails the
   4/5ths rule**, a clean demo story for the compliance dashboard + bias-mitigation toggle.
 
+## Current progress (as of P4 complete)
+- **P4 done**: `services/audit_logger.py` (append-only hash chain, sha256, genesis + link
+  verification, `verify_chain()`), `routers/auth_routes.py` (`POST /auth/login`),
+  `routers/score.py` (`POST /score`, supports both `applicant_id` lookup and manual `features`
+  entry, always writes an audit record). Wired into `main.py`. Fixed a real portability bug along
+  the way: `PolicyDoc.embedding` was `ARRAY(Float)` (Postgres-only, breaks SQLite `create_all`) —
+  changed to `JSON` (matches the pg_cosine design anyway). Also changed `AuditRecord.created_at`
+  from `DateTime` to a `String` ISO-8601 column so the hashed string round-trips exactly on
+  read (a native DateTime column reformats on re-fetch across SQLite/Postgres, which would cause
+  false-positive tamper detection on legitimate records).
+- Test infra: `tests/conftest.py` provides `db_session` (in-memory SQLite via StaticPool) and
+  `client` (FastAPI TestClient with `get_db` overridden + 3 seeded demo users). This lets
+  development continue fully tested without the real Postgres connection.
+- 29 unit/API tests passing (`pytest -q`).
+
 ## Next task
-P4 — wire up `/score`, `/auth/login`, and `audit_logger.py` (hash-chained INSERT). Strategy: build
-and unit-test these against an in-memory SQLite session (via `get_db` dependency override) so
-progress continues without waiting on Postgres — only the final dev-run/demo needs the real
-Postgres connection string.
+P5 — Audit + compliance endpoints: `GET /audit`, `GET /audit/{id}`, `POST /audit/{id}/re-explain`,
+`GET /audit/verify-chain` (HTTP wrapper around the already-built `verify_chain()`); `bias.py`
+(approval-by-group, accuracy-by-group, disparate-impact ratio + mitigation toggle); `drift.py`
+(PSI vs. the baseline stored in model_v1.meta.json); compliance router. Still using the SQLite
+test strategy for correctness; real Postgres only needed for the actual dev-run/demo.
 
 ## Known blocks
 - **Postgres credentials needed** for the actual dev run / demo (not for continued coding — using
