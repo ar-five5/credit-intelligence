@@ -168,3 +168,45 @@ def test_assistant_query_no_matching_docs_returns_guardrail_message(client, monk
     assert resp.status_code == 200
     assert "No relevant policy document" in resp.json()["answer"]
     assert resp.json()["sources"] == []
+
+
+def test_list_applicants(client, db_session):
+    db_session.add(Applicant(applicant_id="SYN-A1", region="north", true_label=1, is_synthetic=True, **MANUAL_FEATURES))
+    db_session.add(Applicant(applicant_id="SYN-A2", region="south", true_label=0, is_synthetic=True, **MANUAL_FEATURES))
+    db_session.commit()
+
+    headers = auth_headers(client, "officer")
+    resp = client.get("/applicants", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["total"] == 2
+
+    resp = client.get("/applicants?region=north", headers=headers)
+    assert resp.json()["total"] == 1
+    assert resp.json()["applicants"][0]["applicant_id"] == "SYN-A1"
+
+
+def test_get_applicant_detail_and_404(client, db_session):
+    db_session.add(Applicant(applicant_id="SYN-A1", region="north", true_label=1, is_synthetic=True, **MANUAL_FEATURES))
+    db_session.commit()
+
+    headers = auth_headers(client, "officer")
+    resp = client.get("/applicants/SYN-A1", headers=headers)
+    assert resp.status_code == 200
+    assert resp.json()["region"] == "north"
+
+    resp = client.get("/applicants/SYN-NOPE", headers=headers)
+    assert resp.status_code == 404
+
+
+def test_model_versions_forbidden_for_officer(client):
+    headers = auth_headers(client, "officer")
+    resp = client.get("/model/versions", headers=headers)
+    assert resp.status_code == 403
+
+
+def test_model_versions_allowed_for_admin(client):
+    headers = auth_headers(client, "admin")
+    resp = client.get("/model/versions", headers=headers)
+    assert resp.status_code == 200
+    versions = {v["version"] for v in resp.json()}
+    assert "v1" in versions

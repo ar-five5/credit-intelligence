@@ -135,3 +135,29 @@ class AssistantSourceOut(BaseModel):
 class AssistantQueryResponse(BaseModel):
     answer: str
     sources: list[AssistantSourceOut]
+
+
+class ApplicantOut(BaseModel):
+    applicant_id: str
+    region: str
+    mobile_recharge_freq: float
+    mobile_recharge_regularity: float
+    utility_bill_timeliness: float
+    upi_txn_count: int
+    upi_txn_variance: float
+    rent_payment_consistency: float
+    device_app_tenure_months: int
+    is_synthetic: bool
+
+
+class ApplicantListResponse(BaseModel):
+    total: int
+    applicants: list[ApplicantOut]
+
+
+class ModelVersionOut(BaseModel):
+    version: str
+    trained_at: str
+    feature_list: list[str]
+    metrics: dict
+    is_active: bool

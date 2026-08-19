@@ -3,7 +3,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
-from app.routers import assistant, audit, auth_routes, compliance, score
+from app.routers import applicants, assistant, audit, auth_routes, compliance, model, score
 from app.schemas import HealthResponse
 
 settings = get_settings()
@@ -23,6 +23,8 @@ app.include_router(score.router)
 app.include_router(audit.router)
 app.include_router(compliance.router)
 app.include_router(assistant.router)
+app.include_router(applicants.router)
+app.include_router(model.router)
 
 
 @app.get("/health", response_model=HealthResponse)
