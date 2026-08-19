@@ -1,0 +1,93 @@
+"""Trains the credit risk model on synthetic alternative-data features and versions the artifact.
+
+Run: python -m app.ml.train
+"""
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import joblib
+import numpy as np
+import pandas as pd
+from sklearn.ensemble import GradientBoostingClassifier
+from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.model_selection import train_test_split
+
+from app.ml.features import FEATURE_COLUMNS
+
+DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "synthetic_applicants.csv"
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models_store"
+BACKEND_ROOT = MODELS_DIR.parent.parent
+N_DRIFT_BINS = 10
+BACKGROUND_SAMPLE_SIZE = 100
+
+
+def _quantile_baseline(series: pd.Series, n_bins: int = N_DRIFT_BINS) -> dict:
+    """Reference distribution for PSI drift comparison — quantile bin edges + frequencies."""
+    edges = np.unique(np.quantile(series, np.linspace(0, 1, n_bins + 1)))
+    if len(edges) < 3:
+        edges = np.linspace(series.min(), series.max() + 1e-9, 4)
+    counts, edges = np.histogram(series, bins=edges)
+    freqs = (counts / counts.sum()).tolist()
+    return {"bin_edges": edges.tolist(), "frequencies": freqs}
+
+
+#model-versioning
+def train_and_version_model(version: str = "v1") -> dict:
+    df = pd.read_csv(DATA_PATH)
+    X = df[FEATURE_COLUMNS].values
+    y = df["true_label"].values
+    regions = df["region"].values
+
+    X_train, X_test, y_train, y_test, region_train, region_test = train_test_split(
+        X, y, regions, test_size=0.25, random_state=42, stratify=y
+    )
+
+    model = GradientBoostingClassifier(random_state=42, n_estimators=150, max_depth=3)
+    model.fit(X_train, y_train)
+
+    proba_test = model.predict_proba(X_test)[:, 1]
+    pred_test = (proba_test >= 0.5).astype(int)
+    auc = float(roc_auc_score(y_test, proba_test))
+    accuracy = float(accuracy_score(y_test, pred_test))
+
+    accuracy_by_group = {}
+    for region in sorted(set(region_test)):
+        mask = region_test == region
+        accuracy_by_group[region] = float(accuracy_score(y_test[mask], pred_test[mask]))
+
+    drift_baseline = {col: _quantile_baseline(df[col]) for col in FEATURE_COLUMNS}
+
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    artifact_path = MODELS_DIR / f"model_{version}.joblib"
+    joblib.dump(model, artifact_path)
+
+    rng = np.random.default_rng(42)
+    bg_idx = rng.choice(len(X_train), size=min(BACKGROUND_SAMPLE_SIZE, len(X_train)), replace=False)
+    background_path = MODELS_DIR / f"model_{version}.background.joblib"
+    joblib.dump(X_train[bg_idx], background_path)
+
+    meta = {
+        "version": version,
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+        "feature_list": FEATURE_COLUMNS,
+        "metrics": {"auc": auc, "accuracy": accuracy, "accuracy_by_group": accuracy_by_group},
+        "drift_baseline": drift_baseline,
+        "artifact_path": artifact_path.relative_to(BACKEND_ROOT).as_posix(),
+        "background_path": background_path.relative_to(BACKEND_ROOT).as_posix(),
+        "is_active": True,
+    }
+    meta_path = MODELS_DIR / f"model_{version}.meta.json"
+    meta_path.write_text(json.dumps(meta, indent=2))
+
+    return meta
+
+
+def main() -> None:
+    meta = train_and_version_model()
+    print(f"Trained {meta['version']}: AUC={meta['metrics']['auc']:.3f} accuracy={meta['metrics']['accuracy']:.3f}")
+    print("Accuracy by region:", meta["metrics"]["accuracy_by_group"])
+
+
+if __name__ == "__main__":
+    main()
