@@ -34,10 +34,14 @@ def append_audit_record(
     db: Session, *, applicant_id: str, actor_user_id: int, model_version: str,
     feature_values: dict, risk_score: float, decision: str, base_value: float,
     shap_contributions: list, nl_summary: str, protected_group: str,
+    created_at: str | None = None,
 ) -> AuditRecord:
+    """`created_at` is normally left as None (stamped as "now"). Seeding scripts may pass a
+    backdated ISO-8601 string to simulate historical demo data — the record is still written
+    through this one sanctioned path, so the hash chain covers it identically."""
     fields = {
         "applicant_id": applicant_id,
-        "created_at": datetime.now(timezone.utc).isoformat(),
+        "created_at": created_at or datetime.now(timezone.utc).isoformat(),
         "actor_user_id": actor_user_id,
         "model_version": model_version,
         "feature_values": feature_values,

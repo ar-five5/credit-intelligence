@@ -76,11 +76,26 @@ a fresh chat session to reset token cost._
   in the suite; the no-context guardrail path is exercised for real since it short-circuits
   before calling Claude at all).
 
+## Current progress (P2 complete)
+- `app/data/seed.py` written and **dry-run verified twice against throwaway SQLite files**
+  (couldn't test against real Postgres yet — no credentials). Idempotent: seeds 3 demo users,
+  1000 synthetic applicants, 8 embedded policy docs, syncs model_versions from disk, and — the
+  important part — backdates **all 1000** applicants as simulated historical audit records
+  spread across the last 90 days (~22s to run). Deliberately seeds the FULL population, not a
+  sample: an earlier attempt at a 300/600-record sample introduced sampling noise on the
+  disparate-impact ratio (0.82 and 0.81 vs. the true 0.767) that would have been confusing to
+  reconcile against `bias.mitigation_comparison()`'s full-population number on the dashboard.
+  Verified post-seed: hash chain valid, disparate impact ratio = 0.7674 (matches the
+  population-level figure exactly, fails 4/5ths as expected), drift stable (max PSI 0.053, all
+  features — expected, since it's sampled from the same population as the training baseline).
+- Backend (P1-P6) is now functionally complete and fully tested against SQLite (55 tests). Only
+  remaining backend work is running `seed.py` for real once Postgres credentials arrive.
+
 ## Next task
-P7 — React frontend. Backend feature set is now functionally complete (P1-P6). Remaining before
-a working demo: `app/data/seed.py` (loads synthetic CSV + policy docs + simulated historical
-audit records into Postgres — code can be written now, needs DB creds to run), the React app
-itself, then final Postgres wiring once credentials are available.
+P7 — React frontend (Vite): AuthContext + api client, LoginPage, AssessPage (applicant picker +
+manual entry, SHAP waterfall via recharts, NL summary), AuditPage (search/detail/re-explain/
+verify-chain), CompliancePage (approval/accuracy-by-group, disparate impact, mitigation
+comparison, drift charts), AssistantPage (policy chat), global SyntheticBanner + role-gated Nav.
 
 ## Known blocks (unchanged)
 - Postgres credentials still needed for the actual dev-run/demo (see prior entry) — not blocking
