@@ -1,4 +1,5 @@
-from app.models import Applicant
+import app.routers.assistant as assistant_module
+from app.models import Applicant, PolicyDoc
 from tests.conftest import auth_headers
 
 MANUAL_FEATURES = {
@@ -133,3 +134,37 @@ def test_compliance_endpoints_allowed_for_compliance_role(client):
 
     resp = client.get("/compliance/drift", headers=headers)
     assert resp.status_code == 200
+
+
+def test_assistant_query_requires_auth(client):
+    resp = client.post("/assistant/query", json={"question": "How long are records kept?"})
+    assert resp.status_code in (401, 403)
+
+
+def test_assistant_query_returns_grounded_answer_with_sources(client, db_session, monkeypatch):
+    db_session.add(PolicyDoc(
+        title="Audit Record Retention", chunk_text="Records kept 7 years.", embedding=[1.0, 0.0, 0.0],
+    ))
+    db_session.commit()
+
+    monkeypatch.setattr(assistant_module, "embed_text", lambda question: [1.0, 0.0, 0.0])
+    monkeypatch.setattr(
+        assistant_module, "generate_grounded_answer",
+        lambda question, chunks: f"Answer grounded in {len(chunks)} doc(s).",
+    )
+
+    headers = auth_headers(client, "officer")
+    resp = client.post("/assistant/query", json={"question": "How long are records kept?"}, headers=headers)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["answer"] == "Answer grounded in 1 doc(s)."
+    assert body["sources"][0]["title"] == "Audit Record Retention"
+
+
+def test_assistant_query_no_matching_docs_returns_guardrail_message(client, monkeypatch):
+    monkeypatch.setattr(assistant_module, "embed_text", lambda question: [1.0, 0.0, 0.0])
+    headers = auth_headers(client, "officer")
+    resp = client.post("/assistant/query", json={"question": "How long are records kept?"}, headers=headers)
+    assert resp.status_code == 200
+    assert "No relevant policy document" in resp.json()["answer"]
+    assert resp.json()["sources"] == []

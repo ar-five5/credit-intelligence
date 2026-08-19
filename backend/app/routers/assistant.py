@@ -1,0 +1,34 @@
+"""POST /assistant/query — RAG credit-policy assistant. Fully isolated from the scoring path;
+never touches SHAP, risk scores, or audit records (see CLAUDE.md guardrails).
+"""
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from app.db import get_db
+from app.deps import get_current_user
+from app.models import User
+from app.schemas import AssistantQueryRequest, AssistantQueryResponse, AssistantSourceOut
+from app.services.claude_client import generate_grounded_answer
+from app.services.embeddings import embed_text
+from app.services.vector_store import search_policy_docs
+
+router = APIRouter(prefix="/assistant", tags=["assistant"])
+
+
+#creditworthiness-eval
+@router.post("/query", response_model=AssistantQueryResponse)
+def query_assistant(
+    payload: AssistantQueryRequest,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> AssistantQueryResponse:
+    query_embedding = embed_text(payload.question)
+    matches = search_policy_docs(db, query_embedding, top_k=3)
+    answer = generate_grounded_answer(payload.question, matches)
+    return AssistantQueryResponse(
+        answer=answer,
+        sources=[
+            AssistantSourceOut(title=m["title"], chunk_id=m["id"], similarity=round(m["similarity"], 4))
+            for m in matches
+        ],
+    )

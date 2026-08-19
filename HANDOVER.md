@@ -52,12 +52,40 @@ a fresh chat session to reset token cost._
 - Backend feature set is now functionally complete except the RAG assistant (P6) and the actual
   Postgres wiring (tables created + seed.py run) — both blocked/pending, see below.
 
+## Current progress (P6 in progress)
+- `app/data/policy_documents.py` (8 synthetic policy chunks), `services/embeddings.py` (fastembed,
+  **verified for real** — downloads BAAI/bge-small-en-v1.5 on first use, ~33s, then cached;
+  produces 384-d vectors), `services/vector_store.py` (cosine similarity over `PolicyDoc` rows,
+  pg_cosine design), `services/claude_client.py` (grounded system prompt + guardrails).
+
+## Known blocks
+- **`ANTHROPIC_API_KEY` in this shell is not a usable Anthropic API key** — real smoke-test call
+  to `claude_client.generate_grounded_answer()` got `401 authentication_error: API key is
+  invalid`. This env var is very likely Claude Code's own internal session credential, not a
+  standalone key. The request itself was well-formed (clean 401 from the API, not a crash), so
+  `claude_client.py`'s plumbing is correct — it just needs a **real key from
+  console.anthropic.com** in `backend/.env` (`ANTHROPIC_API_KEY=sk-ant-...`) for the assistant
+  to actually answer at demo time. Not blocking further coding — building the assistant router
+  and tests with the Claude call mocked in the meantime.
+
+## Current progress (P6 complete)
+- `routers/assistant.py` (`POST /assistant/query`) wired into main.py. 55 tests passing total —
+  added vector_store ranking tests, real fastembed semantic-similarity tests (query embeds closer
+  to a related sentence than an unrelated one — genuine integration test, not mocked), and API
+  tests with `embed_text`/`generate_grounded_answer` monkeypatched (no repeated real Claude spend
+  in the suite; the no-context guardrail path is exercised for real since it short-circuits
+  before calling Claude at all).
+
 ## Next task
-P6 — RAG credit-policy assistant: `services/vector_store.py` (interface + numpy-cosine-over-
-Postgres impl per the locked pg_cosine decision), `services/embeddings.py` (fastembed),
-`services/claude_client.py` (grounded system prompt + guardrails), `routers/assistant.py`
-(`POST /assistant/query`). Keep fully isolated from the scoring path. Can continue building/
-testing against SQLite in the meantime.
+P7 — React frontend. Backend feature set is now functionally complete (P1-P6). Remaining before
+a working demo: `app/data/seed.py` (loads synthetic CSV + policy docs + simulated historical
+audit records into Postgres — code can be written now, needs DB creds to run), the React app
+itself, then final Postgres wiring once credentials are available.
+
+## Known blocks (unchanged)
+- Postgres credentials still needed for the actual dev-run/demo (see prior entry) — not blocking
+  continued coding, SQLite covers all testing.
+- Real `ANTHROPIC_API_KEY` still needed for the assistant to answer at demo time (see prior entry).
 
 ## Known blocks
 - **Postgres credentials needed** for the actual dev run / demo (not for continued coding — using

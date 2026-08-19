@@ -120,3 +120,18 @@ class DriftBucketOut(BaseModel):
     psi: float
     severity: str
     n: int
+
+
+class AssistantQueryRequest(BaseModel):
+    question: str = Field(min_length=3, max_length=500)
+
+
+class AssistantSourceOut(BaseModel):
+    title: str
+    chunk_id: int
+    similarity: float
+
+
+class AssistantQueryResponse(BaseModel):
+    answer: str
+    sources: list[AssistantSourceOut]
