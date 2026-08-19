@@ -23,7 +23,15 @@ def query_assistant(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ) -> AssistantQueryResponse:
-    query_embedding = embed_text(payload.question)
+    try:
+        query_embedding = embed_text(payload.question)
+    except Exception as exc:
+        raise HTTPException(
+            status.HTTP_502_BAD_GATEWAY,
+            "Policy assistant is temporarily unavailable (embedding model unreachable — it "
+            "downloads on first use and needs network access once per machine).",
+        ) from exc
+
     matches = search_policy_docs(db, query_embedding, top_k=3)
     try:
         answer = generate_grounded_answer(payload.question, matches)

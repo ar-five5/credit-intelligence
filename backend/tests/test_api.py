@@ -193,6 +193,17 @@ def test_assistant_query_claude_api_error_returns_clean_502(client, db_session, 
     assert "detail" in resp.json()
 
 
+def test_assistant_query_embedding_failure_returns_clean_502(client, monkeypatch):
+    def _raise(question):
+        raise RuntimeError("network unreachable")
+
+    monkeypatch.setattr(assistant_module, "embed_text", _raise)
+    headers = auth_headers(client, "officer")
+    resp = client.post("/assistant/query", json={"question": "test"}, headers=headers)
+    assert resp.status_code == 502
+    assert resp.headers["content-type"].startswith("application/json")
+
+
 def test_list_applicants(client, db_session):
     db_session.add(Applicant(applicant_id="SYN-A1", region="north", true_label=1, is_synthetic=True, **MANUAL_FEATURES))
     db_session.add(Applicant(applicant_id="SYN-A2", region="south", true_label=0, is_synthetic=True, **MANUAL_FEATURES))
