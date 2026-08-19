@@ -53,3 +53,70 @@ class ScoreResponse(BaseModel):
     nl_summary: str
     audit_id: int
     created_at: str
+
+
+class AuditRecordSummary(BaseModel):
+    id: int
+    applicant_id: str
+    created_at: str
+    model_version: str
+    risk_score: float
+    decision: str
+    protected_group: str
+
+
+class AuditListResponse(BaseModel):
+    total: int
+    records: list[AuditRecordSummary]
+
+
+class AuditRecordDetail(AuditRecordSummary):
+    actor_user_id: int
+    feature_values: dict
+    base_value: float
+    contributions: list[ContributionOut]
+    nl_summary: str
+    prev_hash: str
+    record_hash: str
+
+
+class ReExplainResponse(BaseModel):
+    audit_id: int
+    stored: AuditRecordDetail
+    recomputed_risk_score: float
+    recomputed_base_value: float
+    recomputed_contributions: list[ContributionOut]
+    recomputed_nl_summary: str
+    matches_stored_record: bool
+
+
+class VerifyChainResponse(BaseModel):
+    valid: bool
+    broken_at_id: int | None
+    reason: str | None
+    records_checked: int
+
+
+class DisparateImpactOut(BaseModel):
+    ratio: float | None
+    passes_four_fifths_rule: bool | None
+
+
+class MitigationVariantOut(BaseModel):
+    approval_rate_by_group: dict[str, float]
+    disparate_impact: DisparateImpactOut
+    features_used: list[str]
+
+
+class DriftFeatureOut(BaseModel):
+    psi: float
+    severity: str
+    n: int
+
+
+class DriftBucketOut(BaseModel):
+    period_start: str
+    period_end: str
+    psi: float
+    severity: str
+    n: int

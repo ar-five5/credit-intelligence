@@ -35,12 +35,29 @@ a fresh chat session to reset token cost._
   development continue fully tested without the real Postgres connection.
 - 29 unit/API tests passing (`pytest -q`).
 
+## Current progress (as of P5 complete)
+- **P5 done**: `routers/audit.py` (list/search, detail, `POST /{id}/re-explain` — reproduces a
+  past decision from the STORED model_version + feature_values, proves it matches the stored
+  SHAP/risk_score exactly; `GET /verify-chain`). `services/bias.py` (live approval-rate-by-group
+  from the audit log, accuracy-by-group from the model's held-out test metrics, disparate-impact
+  4/5ths-rule ratio, `mitigation_comparison()` re-scoring the full synthetic population with
+  baseline vs. mitigated model). `services/drift.py` (PSI snapshot + time-series bucketing).
+  `routers/compliance.py` (all endpoints role-gated to compliance/admin via `require_role`).
+- **Real bias-mitigation story, verified**: `train.py` now also trains `v1-mitigated` (drops
+  `utility_bill_timeliness` + `device_app_tenure_months`, the two infra-suppressed proxies,
+  `is_active=False` so it's never used for live scoring). Baseline v1 disparate-impact ratio =
+  **0.767 (fails 4/5ths rule)**; v1-mitigated = **0.875 (passes)** — a real, reproducible
+  before/after for the compliance dashboard, not a hardcoded number.
+- 47 tests passing (`pytest -q`).
+- Backend feature set is now functionally complete except the RAG assistant (P6) and the actual
+  Postgres wiring (tables created + seed.py run) — both blocked/pending, see below.
+
 ## Next task
-P5 — Audit + compliance endpoints: `GET /audit`, `GET /audit/{id}`, `POST /audit/{id}/re-explain`,
-`GET /audit/verify-chain` (HTTP wrapper around the already-built `verify_chain()`); `bias.py`
-(approval-by-group, accuracy-by-group, disparate-impact ratio + mitigation toggle); `drift.py`
-(PSI vs. the baseline stored in model_v1.meta.json); compliance router. Still using the SQLite
-test strategy for correctness; real Postgres only needed for the actual dev-run/demo.
+P6 — RAG credit-policy assistant: `services/vector_store.py` (interface + numpy-cosine-over-
+Postgres impl per the locked pg_cosine decision), `services/embeddings.py` (fastembed),
+`services/claude_client.py` (grounded system prompt + guardrails), `routers/assistant.py`
+(`POST /assistant/query`). Keep fully isolated from the scoring path. Can continue building/
+testing against SQLite in the meantime.
 
 ## Known blocks
 - **Postgres credentials needed** for the actual dev run / demo (not for continued coding — using

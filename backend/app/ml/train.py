@@ -32,10 +32,18 @@ def _quantile_baseline(series: pd.Series, n_bins: int = N_DRIFT_BINS) -> dict:
     return {"bin_edges": edges.tolist(), "frequencies": freqs}
 
 
+# Proxy features whose values are suppressed by regional infra factors in generate_synthetic.py
+# (not by true creditworthiness) — dropping them is the bias-mitigation strategy compared on the
+# compliance dashboard against the baseline model. See docs/data-schema.md / bias.py.
+MITIGATED_FEATURE_COLUMNS = [c for c in FEATURE_COLUMNS if c not in
+                             ("utility_bill_timeliness", "device_app_tenure_months")]
+
+
 #model-versioning
-def train_and_version_model(version: str = "v1") -> dict:
+def train_and_version_model(version: str = "v1", feature_list: list[str] | None = None, is_active: bool = True) -> dict:
+    feature_list = feature_list or FEATURE_COLUMNS
     df = pd.read_csv(DATA_PATH)
-    X = df[FEATURE_COLUMNS].values
+    X = df[feature_list].values
     y = df["true_label"].values
     regions = df["region"].values
 
@@ -56,7 +64,7 @@ def train_and_version_model(version: str = "v1") -> dict:
         mask = region_test == region
         accuracy_by_group[region] = float(accuracy_score(y_test[mask], pred_test[mask]))
 
-    drift_baseline = {col: _quantile_baseline(df[col]) for col in FEATURE_COLUMNS}
+    drift_baseline = {col: _quantile_baseline(df[col]) for col in feature_list}
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
     artifact_path = MODELS_DIR / f"model_{version}.joblib"
@@ -70,12 +78,12 @@ def train_and_version_model(version: str = "v1") -> dict:
     meta = {
         "version": version,
         "trained_at": datetime.now(timezone.utc).isoformat(),
-        "feature_list": FEATURE_COLUMNS,
+        "feature_list": feature_list,
         "metrics": {"auc": auc, "accuracy": accuracy, "accuracy_by_group": accuracy_by_group},
         "drift_baseline": drift_baseline,
         "artifact_path": artifact_path.relative_to(BACKEND_ROOT).as_posix(),
         "background_path": background_path.relative_to(BACKEND_ROOT).as_posix(),
-        "is_active": True,
+        "is_active": is_active,
     }
     meta_path = MODELS_DIR / f"model_{version}.meta.json"
     meta_path.write_text(json.dumps(meta, indent=2))
@@ -84,9 +92,17 @@ def train_and_version_model(version: str = "v1") -> dict:
 
 
 def main() -> None:
-    meta = train_and_version_model()
+    meta = train_and_version_model("v1")
     print(f"Trained {meta['version']}: AUC={meta['metrics']['auc']:.3f} accuracy={meta['metrics']['accuracy']:.3f}")
     print("Accuracy by region:", meta["metrics"]["accuracy_by_group"])
+
+    # Bias-mitigation comparison variant — never used for live scoring (is_active=False),
+    # only read by services/bias.py to show the compliance dashboard a real before/after.
+    mitigated = train_and_version_model(
+        "v1-mitigated", feature_list=MITIGATED_FEATURE_COLUMNS, is_active=False
+    )
+    print(f"Trained {mitigated['version']} (bias-mitigation comparison, not used for live scoring): "
+          f"AUC={mitigated['metrics']['auc']:.3f} accuracy={mitigated['metrics']['accuracy']:.3f}")
 
 
 if __name__ == "__main__":

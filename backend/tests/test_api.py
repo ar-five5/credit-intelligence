@@ -63,3 +63,73 @@ def test_score_unknown_applicant_id_returns_404(client):
     headers = auth_headers(client, "officer")
     resp = client.post("/score", json={"applicant_id": "SYN-DOES-NOT-EXIST"}, headers=headers)
     assert resp.status_code == 404
+
+
+def test_audit_list_and_detail_roundtrip(client):
+    headers = auth_headers(client, "officer")
+    score_resp = client.post("/score", json={"features": MANUAL_FEATURES, "region": "east"}, headers=headers)
+    audit_id = score_resp.json()["audit_id"]
+
+    list_resp = client.get("/audit", headers=headers)
+    assert list_resp.status_code == 200
+    assert list_resp.json()["total"] >= 1
+
+    detail_resp = client.get(f"/audit/{audit_id}", headers=headers)
+    assert detail_resp.status_code == 200
+    assert detail_resp.json()["id"] == audit_id
+    assert detail_resp.json()["feature_values"] == MANUAL_FEATURES
+
+
+def test_audit_detail_unknown_id_returns_404(client):
+    headers = auth_headers(client, "officer")
+    resp = client.get("/audit/999999", headers=headers)
+    assert resp.status_code == 404
+
+
+def test_verify_chain_endpoint_valid_after_scoring(client):
+    headers = auth_headers(client, "officer")
+    for _ in range(3):
+        client.post("/score", json={"features": MANUAL_FEATURES, "region": "west"}, headers=headers)
+
+    resp = client.get("/audit/verify-chain", headers=headers)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["valid"] is True
+    assert body["records_checked"] >= 3
+
+
+def test_reexplain_reproduces_stored_decision(client):
+    headers = auth_headers(client, "officer")
+    score_resp = client.post("/score", json={"features": MANUAL_FEATURES, "region": "south"}, headers=headers)
+    audit_id = score_resp.json()["audit_id"]
+
+    resp = client.post(f"/audit/{audit_id}/re-explain", headers=headers)
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["matches_stored_record"] is True
+    assert abs(body["recomputed_risk_score"] - score_resp.json()["risk_score"]) < 1e-6
+
+
+def test_compliance_endpoints_forbidden_for_officer(client):
+    headers = auth_headers(client, "officer")
+    resp = client.get("/compliance/approval-by-group", headers=headers)
+    assert resp.status_code == 403
+
+
+def test_compliance_endpoints_allowed_for_compliance_role(client):
+    headers = auth_headers(client, "compliance")
+    client.post("/score", json={"features": MANUAL_FEATURES, "region": "north"},
+                headers=auth_headers(client, "officer"))
+
+    resp = client.get("/compliance/approval-by-group", headers=headers)
+    assert resp.status_code == 200
+
+    resp = client.get("/compliance/accuracy-by-group", headers=headers)
+    assert resp.status_code == 200
+
+    resp = client.get("/compliance/bias-mitigation-comparison", headers=headers)
+    assert resp.status_code == 200
+    assert "v1" in resp.json() and "v1-mitigated" in resp.json()
+
+    resp = client.get("/compliance/drift", headers=headers)
+    assert resp.status_code == 200
