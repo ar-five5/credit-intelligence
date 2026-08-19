@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import client from "../api/client.js";
 
 const REGION_COLOR = "#2563eb";
@@ -21,6 +21,8 @@ export default function CompliancePage() {
   const [disparateImpact, setDisparateImpact] = useState(null);
   const [mitigation, setMitigation] = useState(null);
   const [drift, setDrift] = useState({});
+  const [driftFeature, setDriftFeature] = useState("");
+  const [driftSeries, setDriftSeries] = useState([]);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -37,9 +39,20 @@ export default function CompliancePage() {
         setDisparateImpact(diRes.data);
         setMitigation(mitigationRes.data);
         setDrift(driftRes.data);
+        const features = Object.keys(driftRes.data);
+        if (features.length > 0) setDriftFeature(features[0]);
       })
       .catch((err) => setError(err?.response?.data?.detail || "Failed to load compliance data"));
   }, []);
+
+  //feature-drift
+  useEffect(() => {
+    if (!driftFeature) return;
+    client
+      .get(`/compliance/drift/${driftFeature}/timeseries`)
+      .then(({ data }) => setDriftSeries(data.map((bucket, i) => ({ ...bucket, label: `Period ${i + 1}` }))))
+      .catch(() => setDriftSeries([]));
+  }, [driftFeature]);
 
   const activeVersion = mitigation ? Object.keys(mitigation).find((v) => !v.includes("mitigated")) : null;
   const mitigatedVersion = mitigation ? Object.keys(mitigation).find((v) => v.includes("mitigated")) : null;
@@ -133,6 +146,31 @@ export default function CompliancePage() {
           </BarChart>
         </ResponsiveContainer>
         <p className="muted">PSI &lt; 0.1 stable · 0.1-0.25 moderate · &gt; 0.25 significant drift.</p>
+      </div>
+
+      <div className="card">
+        <div className="page-header" style={{ marginBottom: 8 }}>
+          <h3 style={{ margin: 0 }}>Drift over time</h3>
+          <select value={driftFeature} onChange={(e) => setDriftFeature(e.target.value)}>
+            {Object.keys(drift).map((feature) => (
+              <option key={feature} value={feature}>
+                {feature.replaceAll("_", " ")}
+              </option>
+            ))}
+          </select>
+        </div>
+        <ResponsiveContainer width="100%" height={220}>
+          <LineChart data={driftSeries}>
+            <CartesianGrid strokeDasharray="3 3" />
+            <XAxis dataKey="label" tick={{ fontSize: 12 }} />
+            <YAxis domain={[0, "dataMax"]} />
+            <Tooltip formatter={(v) => v.toFixed(4)} labelFormatter={(_, p) => p?.[0]?.payload?.period_start?.slice(0, 10)} />
+            <Line type="monotone" dataKey="psi" stroke="#2563eb" strokeWidth={2} dot />
+          </LineChart>
+        </ResponsiveContainer>
+        <p className="muted">
+          PSI for the selected feature, bucketed chronologically across the seeded audit history.
+        </p>
       </div>
     </div>
   );

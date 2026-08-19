@@ -45,11 +45,11 @@ pytest -q
 ## Folder structure
 ```
 backend/app/          main.py config.py db.py models.py schemas.py auth.py deps.py
-backend/app/ml/        features.py train.py model_registry.py scorer.py explainer.py drift.py
-backend/app/services/  audit_logger.py bias.py nl_summary.py embeddings.py vector_store.py claude_client.py
+backend/app/ml/        features.py train.py model_registry.py scorer.py explainer.py
+backend/app/services/  audit_logger.py bias.py drift.py nl_summary.py embeddings.py vector_store.py claude_client.py
 backend/app/routers/   auth_routes.py applicants.py score.py audit.py compliance.py assistant.py model.py
-backend/app/data/      generate_synthetic.py seed.py
-backend/app/models_store/  model_v1.joblib  model_v1.meta.json
+backend/app/data/      generate_synthetic.py seed.py policy_documents.py
+backend/app/models_store/  model_v1.joblib  model_v1.meta.json (+ v1-mitigated, gitignored)
 backend/tests/         test_*.py
 frontend/src/          api/ auth/ components/ pages/ App.jsx main.jsx
 docs/                   architecture.md data-schema.md demo-script.md PPT-outline.md
@@ -84,4 +84,4 @@ once a file exists, to save tokens and preserve unrelated code.
 - Every dataset, table, and UI screen touching applicant data must visibly say **SYNTHETIC DATA**.
 
 ## Demo users (synthetic, seeded)
-`officer / Officer@123` · `compliance / Compliance@123` · `admin / Admin@123`
+`officer1 / Officer@123` · `compliance1 / Compliance@123` · `admin1 / Admin@123`
