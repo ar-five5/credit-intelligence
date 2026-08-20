@@ -24,12 +24,20 @@ Full architecture: [`docs/architecture.md`](docs/architecture.md). Data model:
 - [`docs/data-schema.md`](docs/data-schema.md) — database schema and environment variables
 
 **Findings and rationale** — analysis notes behind specific decisions, still current:
-- [`notes/`](notes/) — decisions, results, demo script and PPT working notes, open questions
+- [`notes/index.md`](notes/index.md) — index of the notes below
+- [`notes/decisions.md`](notes/decisions.md) — design choices and the reasoning behind them
+- [`notes/results.md`](notes/results.md) — model performance and regional metrics, as measured
+- [`notes/questions.md`](notes/questions.md) — open questions the project can and can't yet answer
+- [`notes/demo-script.md`](notes/demo-script.md) — working notes for the recorded demo
+- [`notes/ppt-outline.md`](notes/ppt-outline.md) — working notes for the slide deck
 
 **Internal build history** — records of the build process itself, not current documentation
 (each is marked at the top of the file):
-- [`SPEC.md`](SPEC.md), [`HANDOVER.md`](HANDOVER.md), [`BUGS.md`](BUGS.md),
-  [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md)
+- [`SPEC.md`](SPEC.md) — original MVP scope and user flows
+- [`HANDOVER.md`](HANDOVER.md) — state-continuity log carried between work sessions
+- [`BUGS.md`](BUGS.md) — error and edge-case tracking during development
+- [`CLAUDE.md`](CLAUDE.md) — tech stack and guardrails given to the AI coding assistant
+- [`AGENTS.md`](AGENTS.md) — same guardrails, in the generic `AGENTS.md` convention
 
 ## Tech stack
 

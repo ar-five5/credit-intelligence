@@ -1,4 +1,4 @@
-# AGENTS.md — PS2 Credit Risk Assessment: Tech Stack & Guardrails
+# AGENTS.md — Credit Intelligence (PS2): Tech Stack & Guardrails
 
 ## Tech stack
 - **Frontend**: React 18 + Vite, react-router-dom, axios, recharts. Port 5173.

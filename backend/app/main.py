@@ -12,7 +12,7 @@ from app.schemas import HealthResponse
 
 settings = get_settings()
 
-app = FastAPI(title="PS2 Credit Risk Assessment API", version="0.1.0")
+app = FastAPI(title="Credit Intelligence API (PS2)", version="0.1.0")
 
 app.add_middleware(
     CORSMiddleware,
