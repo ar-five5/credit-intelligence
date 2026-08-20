@@ -6,9 +6,9 @@
   pydantic-settings, PyJWT + bcrypt, scikit-learn, shap, numpy, pandas, joblib, fastembed,
   anthropic. Port 8000.
 - **Database**: PostgreSQL 16, native Windows install, `localhost:5432`, db `ps2_credit`.
-- **Vector search**: embeddings stored in Postgres, cosine similarity computed in Python
-  (`VECTOR_BACKEND=pg_cosine`), behind a `VectorStore` interface swappable to literal pgvector
-  (`VECTOR_BACKEND=pgvector`) later without touching callers.
+- **Vector search**: the current implementation stores JSON embeddings in Postgres and computes
+  cosine similarity in Python (`VECTOR_BACKEND=pg_cosine`). The caller boundary is isolated so a
+  pgvector backend could be added later; setting a config value alone does not switch implementations.
 - **AI layer**: Anthropic Claude API — used ONLY for the isolated RAG credit-policy assistant.
   Never used to generate or alter risk explanations (those come from SHAP only).
 - **Cloud**: AWS (EC2/Lambda + RDS + S3/CloudFront) — documented in `docs/architecture.md`,
@@ -26,8 +26,10 @@ copy ..\.env.example .env      # then fill in DATABASE_URL password, ANTHROPIC_A
 python -m app.data.generate_synthetic
 python -m app.ml.train
 python -m app.data.seed
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+
+Do not bind the backend to `127.0.0.1`; the frontend cannot reach a loopback-only bind.
 
 Frontend:
 ```

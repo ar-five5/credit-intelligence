@@ -31,7 +31,7 @@ No real individuals, no real PII.
 | is_synthetic | boolean | always `true` |
 | created_at | timestamptz | |
 
-### `audit_records` (append-only, immutable)
+### `audit_records` (append-only, application-level tamper-evident chain)
 | column | type | notes |
 |---|---|---|
 | id | serial PK | |
@@ -58,7 +58,7 @@ makes any out-of-band tamper detectable via `GET /audit/verify-chain`.
 | version | text PK | e.g. `v1` |
 | trained_at | timestamptz | |
 | feature_list | jsonb | ordered feature names used |
-| metrics | jsonb | `{auc, accuracy, accuracy_by_group: {region: acc}}` |
+| metrics | jsonb | `{label_definitions: {default: 0, repaid: 1}, auc, accuracy, confusion_matrix, default_precision/recall/f1, repaid_precision/recall/f1, accuracy_by_group, approval_rate_by_group, false_positive_rate_by_group, default_recall_by_group, false_rejection_rate, false_rejection_rate_by_group}` — see `notes/results.md` for current values and label conventions |
 | drift_baseline | jsonb | `{feature: [bin_edges/frequencies]}` for PSI comparison |
 | artifact_path | text | `models_store/model_v1.joblib` |
 | is_active | boolean | only one true at a time |
@@ -69,7 +69,7 @@ makes any out-of-band tamper detectable via `GET /audit/verify-chain`.
 | id | serial PK | |
 | title | text | |
 | chunk_text | text | synthetic lending-policy paragraph |
-| embedding | jsonb | list[float], 384-d; portable across Postgres/SQLite; swap to `vector(384)` if `VECTOR_BACKEND=pgvector` |
+| embedding | jsonb | list[float], 384-d; current implementation uses JSON embeddings and Python cosine similarity; a pgvector backend could be added behind the caller boundary later |
 
 ## 2. Key API JSON shapes
 
@@ -118,6 +118,18 @@ Same shape as above plus `actor_user_id`, `protected_group`, `prev_hash`, `recor
 {"north": 0.71, "south": 0.44, "east": 0.68, "west": 0.52}
 ```
 
+### `GET /compliance/regional-metrics`
+```json
+{
+  "approval_rate_by_group": {"north": 0.84, "south": 0.76, "east": 0.81, "west": 0.83},
+  "accuracy_by_group": {"north": 0.87, "south": 0.85, "east": 0.87, "west": 0.88},
+  "default_recall_by_group": {"north": 0.414, "south": 0.570, "east": 0.510, "west": 0.486},
+  "false_rejection_rate_by_group": {"north": 0.067, "south": 0.128, "east": 0.100, "west": 0.052}
+}
+```
+Default recall uses the 0.5 classifier cutoff. False rejection uses the 0.35 approval cutoff;
+these are different cutoffs and are not a matched pair.
+
 ### `POST /assistant/query` request/response
 ```json
 {"question": "What alternative data can we use for a thin-file applicant?"}
@@ -131,4 +143,5 @@ Same shape as above plus `actor_user_id`, `protected_group`, `prev_hash`, `recor
 
 ## 3. Environment variables (see `.env.example`)
 `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
-`VECTOR_BACKEND` (`pg_cosine` default | `pgvector`), `CORS_ORIGINS`, `ENVIRONMENT`.
+`VECTOR_BACKEND` (`pg_cosine` current implementation; a future pgvector backend would require its
+own implementation), `CORS_ORIGINS`, `ENVIRONMENT`.

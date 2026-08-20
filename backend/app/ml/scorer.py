@@ -1,12 +1,14 @@
 """Runs the versioned model on validated alt-data features and attaches a SHAP explanation.
 This module — not an LLM — is the sole source of the risk score and its explanation.
 """
+from app.config import get_settings
 from app.ml.explainer import explain_prediction
 from app.ml.features import build_feature_vector
 from app.ml.model_registry import get_active_version, load_model
 
-APPROVE_MAX = 0.35
-REVIEW_MAX = 0.60
+_settings = get_settings()
+APPROVE_MAX = _settings.approve_max_threshold
+REVIEW_MAX = _settings.review_max_threshold
 
 
 def _decide(risk_score: float) -> str:

@@ -122,6 +122,16 @@ def test_compliance_endpoints_allowed_for_compliance_role(client):
     resp = client.get("/compliance/accuracy-by-group", headers=headers)
     assert resp.status_code == 200
 
+    resp = client.get("/compliance/regional-metrics", headers=headers)
+    assert resp.status_code == 200
+    regional = resp.json()
+    assert set(regional) == {
+        "approval_rate_by_group", "accuracy_by_group", "default_recall_by_group",
+        "false_rejection_rate_by_group",
+    }
+    assert regional["default_recall_by_group"]
+    assert regional["false_rejection_rate_by_group"]
+
     resp = client.get("/compliance/bias-mitigation-comparison", headers=headers)
     assert resp.status_code == 200
     assert "v1" in resp.json() and "v1-mitigated" in resp.json()

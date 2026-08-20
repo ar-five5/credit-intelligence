@@ -8,7 +8,7 @@ from app.db import get_db
 from app.deps import require_role
 from app.models import User
 from app.schemas import (
-    DisparateImpactOut, DriftBucketOut, DriftFeatureOut, MitigationVariantOut,
+    DisparateImpactOut, DriftBucketOut, DriftFeatureOut, MitigationVariantOut, RegionalMetricsOut,
 )
 from app.services import bias, drift
 
@@ -26,6 +26,12 @@ def approval_by_group(db: Session = Depends(get_db), user: User = Depends(_compl
 @router.get("/accuracy-by-group", response_model=dict[str, float])
 def accuracy_by_group(user: User = Depends(_compliance_only)) -> dict[str, float]:
     return bias.accuracy_by_group()
+
+
+#bias-check
+@router.get("/regional-metrics", response_model=RegionalMetricsOut)
+def regional_metrics(user: User = Depends(_compliance_only)) -> RegionalMetricsOut:
+    return RegionalMetricsOut(**bias.regional_metrics())
 
 
 #bias-check

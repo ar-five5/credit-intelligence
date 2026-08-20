@@ -6,7 +6,7 @@
 Evaluates creditworthiness for unbanked/underserved applicants using alternative-data signals
 (mobile recharge behavior, utility bill timeliness, UPI activity, rent payment consistency,
 device/app tenure) instead of traditional credit bureau history — with SHAP-based
-explainability, an immutable hash-chained audit trail, and a compliance dashboard that measures
+explainability, a tamper-evident hash-chained audit trail, and a compliance dashboard that measures
 and mitigates proxy discrimination against a protected attribute (region).
 
 Full architecture: [`docs/architecture.md`](docs/architecture.md). Data model:
@@ -59,10 +59,11 @@ python -m app.data.generate_synthetic   # writes backend/app/data/synthetic_appl
 python -m app.ml.train                  # trains model_v1 + the bias-mitigation comparison variant
 python -m app.data.seed                 # creates tables, seeds users/applicants/policy docs/audit history
 
-uvicorn app.main:app --reload --port 8000
+uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
 Backend is now at `http://localhost:8000` (interactive API docs at `/docs`).
+Do not bind this demo to `127.0.0.1`; the frontend cannot reach a loopback-only backend bind.
 
 ### 3. Frontend
 
@@ -103,7 +104,7 @@ See [`.env.example`](.env.example) for the full list with placeholders. Never co
 | `DATABASE_URL` | SQLAlchemy connection string (Postgres in normal use; tests use SQLite) |
 | `JWT_SECRET` | Signs auth tokens — any long random string, generate a real one for real use |
 | `ANTHROPIC_API_KEY` | Claude API key for the policy assistant only |
-| `VECTOR_BACKEND` | `pg_cosine` (default) or `pgvector` if the extension is available |
+| `VECTOR_BACKEND` | `pg_cosine` (current implementation; a future pgvector backend would require its own implementation) |
 | `CORS_ORIGINS` | Comma-separated origins allowed to call the API (defaults to the Vite dev server) |
 
 ## Design Decisions
@@ -134,15 +135,30 @@ timeliness, device/app tenure) to model real infrastructure-access disparities, 
 actual difference in creditworthiness — this is what lets the compliance dashboard demonstrate
 and measure proxy discrimination. See `docs/data-schema.md` for the exact generative design.
 
+## Known Limitations
+
+- **Audit chain:** The chain is tamper-evident at the application level, not immutable. A database
+  superuser could rewrite it. Deleting only the final record may be undetectable without an
+  external anchor, and `_last_hash()` is not locked, so concurrent appends could race.
+- **Model artifacts:** Retraining under the same version name overwrites the artifact used for
+  historical re-explanation.
+- **Re-explanation:** `re-explain` compares the risk score and base value, not the full SHAP vector.
+- **Retrieval:** Retrieval returns the top-3 documents with no similarity threshold. The
+  "no relevant context" guardrail fires only when the corpus is empty.
+- **Missing data:** Scoring requires all seven features and performs no imputation. Real thin-file
+  applicants have gaps, so this prototype does not yet serve the full target population;
+  production would need missingness indicators.
+- **Data:** All data is synthetic.
+
 ## Why not literal pgvector?
 
 The spec allows "pgvector or equivalent." This machine's native Windows PostgreSQL install
 doesn't ship the pgvector extension, and building it requires an MSVC toolchain. Rather than
 block on that, embeddings are stored as plain JSON in Postgres and semantic search is computed
 with cosine similarity in Python (`services/vector_store.py`) — instant at this corpus size (a
-handful of policy documents) and fully portable. Setting `VECTOR_BACKEND=pgvector` once the
-extension is available is a one-line config change; the `vector_store.py` interface doesn't
-change for callers.
+handful of policy documents) and fully portable. The caller boundary is isolated so a pgvector
+backend could be added later without changing callers; setting `VECTOR_BACKEND` alone does not
+switch the current implementation.
 
 ## AWS deployment
 
@@ -156,8 +172,8 @@ is a follow-up step, not a rewrite.
 - **Explainability is SHAP, never an LLM.** The risk score's contribution breakdown (chart and
   natural-language summary) is derived directly from `shap.TreeExplainer` output. Claude is only
   used for the separate policy-assistant chat and cannot see or influence a risk decision.
-- **Every assessment is immutably audited**: timestamp, applicant ID, full input feature values,
-  model version, risk score, decision, and SHAP vector, hash-chained so tampering is detectable
+- **Every assessment is application-level tamper-evidently audited**: timestamp, applicant ID, full
+  input feature values, model version, risk score, decision, and SHAP vector are hash-chained so tampering is detectable
   (`GET /audit/verify-chain`).
 - **Bias is measured, not assumed.** The compliance dashboard computes a live disparate-impact
   ratio from actual assessments and a full-population before/after comparison against a

@@ -33,7 +33,7 @@ clearly separate branches. One sentence per tier.
 - The natural-language summary is a template over those same numbers — never an independent LLM
   opinion. Chart and text can't disagree by construction.
 
-## 6. Regulatory compliance — immutable audit trail
+## 6. Regulatory compliance — tamper-evident audit trail
 - Every assessment → one append-only, sha256 hash-chained record (timestamp, inputs, model
   version, score, decision, full SHAP vector).
 - `GET /audit/verify-chain` — tamper detection, live in the app.
@@ -63,8 +63,8 @@ Suggested picks:
 Keep each snippet under ~15 lines; narrate what regulatory/responsible-AI requirement it answers.
 
 ## 10. Engineering discipline
-- 61 automated tests (unit + API), run against SQLite so CI/local runs never need a live
-  Postgres connection.
+- 63 automated tests passed and 1 live-database integration test was skipped, run against SQLite
+  so CI/local runs never need a live Postgres connection.
 - JWT auth + role gating (officer / compliance / admin), input validation, no secrets in code.
 - Two real bugs found via manual integration testing (not just unit tests) and fixed: unhandled
   Claude/embedding API errors were leaking as raw 500s — now clean, catchable errors. Good
@@ -75,8 +75,8 @@ Keep each snippet under ~15 lines; narrate what regulatory/responsible-AI requir
   chart/text-agreement guarantee real, not just claimed; the proxy-discrimination synthetic-data
   design produced a genuine, non-hardcoded bias story.
 - Challenging: pgvector isn't available on native Windows PostgreSQL without a Docker/MSVC
-  toolchain — substituted a portable Python-cosine design behind the same interface (documented
-  in `README.md`), one-line swap to literal pgvector when available.
+  toolchain — the current implementation uses JSON embeddings and Python cosine similarity. The
+  caller boundary is isolated so a pgvector backend could be added later without changing callers.
 
 ## 12. AWS deployment (mapped, not deployed for the deadline)
 Table from `docs/architecture.md`: S3/CloudFront, EC2 or Lambda+API Gateway, RDS (+ pgvector

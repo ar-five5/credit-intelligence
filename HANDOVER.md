@@ -3,17 +3,25 @@
 _Update this after every major milestone. Attach CLAUDE.md + SPEC.md + HANDOVER.md when opening
 a fresh chat session to reset token cost._
 
-## Current progress (synthetic data/model refresh)
+## Current status - 2026-08-20 (authoritative)
 - Refreshed `generate_synthetic.py` to produce 10,000 applicants with an observed default rate of
   18.11%; the existing region-correlated proxy pattern remains and `region` remains excluded from
   model features.
 - Retrained `v1`: AUC=0.891, accuracy=0.867, baseline approval disparate-impact ratio=0.898
   (passes the four-fifths rule). Retrained `v1-mitigated`: AUC=0.872, accuracy=0.861, ratio=0.991.
+- Current verification: `63 passed, 1 skipped` in the full backend suite. The skipped test requires
+  an explicitly configured live database URL.
+- Compliance now exposes `/compliance/regional-metrics`; the dashboard renders approval, accuracy,
+  default-recall, and false-rejection columns with their cutoff notes.
 - Updated `seed.py` to backdate the full 10,000-applicant population when the database is seeded.
 - Added DB-backed `/health`, generator/proxy/exclusion tests, README design decisions, and the
   factual `notes/` vault.
 
-## Current progress (as of P3 complete)
+> The milestone sections below preserve earlier snapshots for continuity. Any older applicant
+> counts, model metrics, disparate-impact ratios, and test counts are historical and superseded by
+> this 2026-08-20 status.
+
+## Historical progress (P3 complete; superseded by 2026-08-20 refresh)
 - Project scaffolded (backend/ + frontend/ folder tree, docs/). Git repo initialized, 1 commit (P0).
 - Docs written: CLAUDE.md, SPEC.md, BUGS.md, this file, .gitignore, .env.example, docs/data-schema.md.
 - **Backend skeleton (P1, code done; DB creation still blocked)**: config.py, db.py, models.py
@@ -30,7 +38,7 @@ a fresh chat session to reset token cost._
   accuracy=0.776. **Disparate impact ratio (approval rate, min/max by region) = 0.767 — fails the
   4/5ths rule**, a clean demo story for the compliance dashboard + bias-mitigation toggle.
 
-## Current progress (as of P4 complete)
+## Historical progress (P4 complete; superseded by 2026-08-20 refresh)
 - **P4 done**: `services/audit_logger.py` (append-only hash chain, sha256, genesis + link
   verification, `verify_chain()`), `routers/auth_routes.py` (`POST /auth/login`),
   `routers/score.py` (`POST /score`, supports both `applicant_id` lookup and manual `features`
@@ -45,7 +53,7 @@ a fresh chat session to reset token cost._
   development continue fully tested without the real Postgres connection.
 - 29 unit/API tests passing (`pytest -q`).
 
-## Current progress (as of P5 complete)
+## Historical progress (P5 complete; superseded by 2026-08-20 refresh)
 - **P5 done**: `routers/audit.py` (list/search, detail, `POST /{id}/re-explain` — reproduces a
   past decision from the STORED model_version + feature_values, proves it matches the stored
   SHAP/risk_score exactly; `GET /verify-chain`). `services/bias.py` (live approval-rate-by-group
@@ -62,7 +70,7 @@ a fresh chat session to reset token cost._
 - Backend feature set is now functionally complete except the RAG assistant (P6) and the actual
   Postgres wiring (tables created + seed.py run) — both blocked/pending, see below.
 
-## Current progress (P6 in progress)
+## Historical progress (P6 in progress; superseded by 2026-08-20 refresh)
 - `app/data/policy_documents.py` (8 synthetic policy chunks), `services/embeddings.py` (fastembed,
   **verified for real** — downloads BAAI/bge-small-en-v1.5 on first use, ~33s, then cached;
   produces 384-d vectors), `services/vector_store.py` (cosine similarity over `PolicyDoc` rows,
@@ -78,7 +86,7 @@ a fresh chat session to reset token cost._
   to actually answer at demo time. Not blocking further coding — building the assistant router
   and tests with the Claude call mocked in the meantime.
 
-## Current progress (P6 complete)
+## Historical progress (P6 complete; superseded by 2026-08-20 refresh)
 - `routers/assistant.py` (`POST /assistant/query`) wired into main.py. 55 tests passing total —
   added vector_store ranking tests, real fastembed semantic-similarity tests (query embeds closer
   to a related sentence than an unrelated one — genuine integration test, not mocked), and API
@@ -86,7 +94,7 @@ a fresh chat session to reset token cost._
   in the suite; the no-context guardrail path is exercised for real since it short-circuits
   before calling Claude at all).
 
-## Current progress (P8 complete — docs done, only credentials + recording remain)
+## Historical progress (P8 complete; superseded by 2026-08-20 refresh)
 - README.md, docs/architecture.md (ASCII diagram + AWS mapping/runbook), docs/demo-script.md
   (timed recording script), docs/PPT-outline.md (slide-by-slide, tied to live numbers not
   invented ones) all written.
@@ -102,7 +110,7 @@ a fresh chat session to reset token cost._
   someone to actually record the screen (no browser tool available here). Code/docs/tests are
   done; nothing else is blocked on more building.
 
-## Current progress (P7 complete — full stack running end-to-end)
+## Historical progress (P7 complete; superseded by 2026-08-20 refresh)
 - React frontend built and wired to every backend endpoint: LoginPage, AssessPage (applicant
   picker + manual entry, ShapWaterfall chart, NL summary), AuditPage (search, detail modal,
   re-explain, verify-chain), CompliancePage (approval/accuracy by region, disparate-impact,
@@ -121,7 +129,7 @@ a fresh chat session to reset token cost._
   500 text/plain response instead of clean JSON — routers/assistant.py now catches
   `anthropic.APIError` and returns a proper 502 with a detail message. 60 backend tests passing.
 
-## Current progress (P2 complete)
+## Historical progress (P2 complete; superseded by 2026-08-20 refresh)
 - `app/data/seed.py` written and **dry-run verified twice against throwaway SQLite files**
   (couldn't test against real Postgres yet — no credentials). Idempotent: seeds 3 demo users,
   1000 synthetic applicants, 8 embedded policy docs, syncs model_versions from disk, and — the

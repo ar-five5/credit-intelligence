@@ -36,7 +36,7 @@ All data flowing through this system is synthetic. See `README.md` → Synthetic
                         ▼                                             │                │
         ┌───────────────────────────────┐                            │                │
         │ audit_records                  │◄───────────────────────────┘                │
-        │ (sha256 chain, immutable)      │                                             │
+        │ (sha256 chain, tamper-evident)  │                                             │
         └───────────────┬────────────────┘                                             │
                         │                                                              │
                         ▼                                                              ▼
@@ -108,7 +108,7 @@ code with the scoring path — Claude cannot influence a risk score or its expla
 | Database | Native PostgreSQL | RDS for PostgreSQL (pgvector extension available on RDS, unlike this dev machine) |
 | Model artifacts | `backend/app/models_store/` on disk | EBS volume (EC2) or bundled into the Lambda package / S3 + cold-load |
 | Secrets | `backend/.env` (gitignored) | AWS Secrets Manager or SSM Parameter Store, injected as env vars |
-| Vector search | Python cosine over Postgres JSON | Same code path; flip `VECTOR_BACKEND=pgvector` since RDS supports the extension |
+| Vector search | Python cosine over Postgres JSON | Current code path remains Python cosine; a separate pgvector backend could be added behind the same caller boundary |
 
 **Why not deployed now:** the submission is a recorded demo + code, not a live URL, so a real
 AWS deploy buys nothing on the graded artifact while adding real time/cost/debugging risk two

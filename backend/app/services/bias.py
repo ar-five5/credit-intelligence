@@ -7,12 +7,13 @@ from pathlib import Path
 import pandas as pd
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.ml.model_registry import get_active_version, get_meta, load_model
 from app.ml.scorer import APPROVE_MAX
 from app.models import AuditRecord
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "synthetic_applicants.csv"
-FOUR_FIFTHS_THRESHOLD = 0.8
+FOUR_FIFTHS_THRESHOLD = get_settings().disparate_impact_threshold
 
 
 #bias-check
@@ -45,6 +46,18 @@ def accuracy_by_group(version: str | None = None) -> dict:
     problem) — this is the standard, honest way credit models report accuracy by group."""
     meta = get_meta(version or get_active_version())
     return meta["metrics"]["accuracy_by_group"]
+
+
+#bias-check
+def regional_metrics(version: str | None = None) -> dict:
+    """Return the held-out regional metrics stored with the active model metadata."""
+    metrics = get_meta(version or get_active_version())["metrics"]
+    return {
+        "approval_rate_by_group": metrics["approval_rate_by_group"],
+        "accuracy_by_group": metrics["accuracy_by_group"],
+        "default_recall_by_group": metrics["default_recall_by_group"],
+        "false_rejection_rate_by_group": metrics["false_rejection_rate_by_group"],
+    }
 
 
 #bias-check

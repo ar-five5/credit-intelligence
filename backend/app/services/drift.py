@@ -6,6 +6,7 @@ import math
 import numpy as np
 from sqlalchemy.orm import Session
 
+from app.config import get_settings
 from app.ml.model_registry import get_active_version, get_meta
 from app.models import AuditRecord
 
@@ -29,9 +30,10 @@ def _psi(baseline_freqs: list[float], current_values: list[float], bin_edges: li
 
 
 def psi_severity(value: float) -> str:
-    if value < 0.1:
+    settings = get_settings()
+    if value < settings.drift_psi_moderate_threshold:
         return "stable"
-    if value < 0.25:
+    if value < settings.drift_psi_significant_threshold:
         return "moderate"
     return "significant"
 

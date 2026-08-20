@@ -8,6 +8,10 @@ function toChartData(obj) {
   return Object.entries(obj || {}).map(([name, value]) => ({ name, value }));
 }
 
+function formatMetric(value) {
+  return typeof value === "number" ? value.toFixed(3) : "N/A";
+}
+
 function severityColor(severity) {
   if (severity === "significant") return "#dc2626";
   if (severity === "moderate") return "#d97706";
@@ -18,6 +22,7 @@ function severityColor(severity) {
 export default function CompliancePage() {
   const [approval, setApproval] = useState({});
   const [accuracy, setAccuracy] = useState({});
+  const [regionalMetrics, setRegionalMetrics] = useState(null);
   const [disparateImpact, setDisparateImpact] = useState(null);
   const [mitigation, setMitigation] = useState(null);
   const [drift, setDrift] = useState({});
@@ -29,13 +34,15 @@ export default function CompliancePage() {
     Promise.all([
       client.get("/compliance/approval-by-group"),
       client.get("/compliance/accuracy-by-group"),
+      client.get("/compliance/regional-metrics"),
       client.get("/compliance/disparate-impact"),
       client.get("/compliance/bias-mitigation-comparison"),
       client.get("/compliance/drift"),
     ])
-      .then(([approvalRes, accuracyRes, diRes, mitigationRes, driftRes]) => {
+      .then(([approvalRes, accuracyRes, regionalMetricsRes, diRes, mitigationRes, driftRes]) => {
         setApproval(approvalRes.data);
         setAccuracy(accuracyRes.data);
+        setRegionalMetrics(regionalMetricsRes.data);
         setDisparateImpact(diRes.data);
         setMitigation(mitigationRes.data);
         setDrift(driftRes.data);
@@ -56,6 +63,14 @@ export default function CompliancePage() {
 
   const activeVersion = mitigation ? Object.keys(mitigation).find((v) => !v.includes("mitigated")) : null;
   const mitigatedVersion = mitigation ? Object.keys(mitigation).find((v) => v.includes("mitigated")) : null;
+  const regionalNames = regionalMetrics
+    ? Array.from(new Set([
+        ...Object.keys(approval),
+        ...Object.keys(accuracy),
+        ...Object.keys(regionalMetrics.default_recall_by_group || {}),
+        ...Object.keys(regionalMetrics.false_rejection_rate_by_group || {}),
+      ])).sort()
+    : [];
 
   return (
     <div>
@@ -91,6 +106,39 @@ export default function CompliancePage() {
           </ResponsiveContainer>
         </div>
       </div>
+
+      {regionalMetrics && (
+        <div className="card">
+          <h3>Regional metrics by region (SYNTHETIC DATA)</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th>Approval rate (live audit)</th>
+                <th>Accuracy (held-out)</th>
+                <th>Default recall</th>
+                <th>False rejection rate</th>
+              </tr>
+            </thead>
+            <tbody>
+              {regionalNames.map((region) => (
+                <tr key={region}>
+                  <td>{region}</td>
+                  <td>{formatMetric(approval[region])}</td>
+                  <td>{formatMetric(accuracy[region])}</td>
+                  <td>{formatMetric(regionalMetrics.default_recall_by_group?.[region])}</td>
+                  <td>{formatMetric(regionalMetrics.false_rejection_rate_by_group?.[region])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p className="muted">
+            Default recall is measured at the 0.5 classifier cutoff. False rejection rate is
+            measured at the 0.35 approval cutoff.
+          </p>
+          <p className="muted">These use different cutoffs and are not a matched pair.</p>
+        </div>
+      )}
 
       {disparateImpact && (
         <div className="card">

@@ -102,6 +102,13 @@ class DisparateImpactOut(BaseModel):
     passes_four_fifths_rule: bool | None
 
 
+class RegionalMetricsOut(BaseModel):
+    approval_rate_by_group: dict[str, float]
+    accuracy_by_group: dict[str, float]
+    default_recall_by_group: dict[str, float]
+    false_rejection_rate_by_group: dict[str, float]
+
+
 class MitigationVariantOut(BaseModel):
     approval_rate_by_group: dict[str, float]
     disparate_impact: DisparateImpactOut

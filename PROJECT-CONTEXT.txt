@@ -1,0 +1,326 @@
+═══════════════════════════════════════════════════════════════════
+SYNCHRONY HACKATHON — PROJECT CONTEXT & HANDOFF
+═══════════════════════════════════════════════════════════════════
+Updated: 20 Aug 2026, ~12:45 PM IST
+Submission deadline: 12:00 PM IST, 21 Aug 2026 (~23 hours out)
+Panel presentation: 24th & 25th Aug (campus visit)
+
+Purpose: full context for any AI agent picking up this project.
+Read this before touching code. Supersedes all earlier versions.
+
+═══════════════════════════════════════════════════════════════════
+1. THE HACKATHON
+═══════════════════════════════════════════════════════════════════
+
+Synchrony (consumer finance) shortlisted candidates after an
+assessment. Three problem statements offered; pick one. Outcome is a
+potential job/internship.
+
+DELIVERABLES REQUIRED BY THE EMAIL:
+- PPT or PDF explaining approach, key insights, findings, proposed
+  solution, and the code
+- Recorded demo, submitted as a ZIP
+- Email to Technologyinterns@syf.com by 12:00 PM IST on 21st August
+- Files named using student roll number ONLY
+- Hard deadline — late submissions rejected
+- Must present/pitch to the hiring team on 24th & 25th Aug
+
+STACK GUIDANCE FROM THE EMAIL (not hard requirements):
+React frontend / Spring Boot or equivalent API / PostgreSQL +
+pgvector / AWS Bedrock or equivalent LLM / cloud / security layer.
+
+ENGINEERING PRACTICES THEY EXPLICITLY GRADE ON:
+Clean modular code, meaningful naming, API-first design, Git/GitHub,
+clear README, setup and run instructions, architecture diagram, unit
+testing or basic test coverage, secure credential handling,
+responsible AI considerations, explainability and transparency.
+
+═══════════════════════════════════════════════════════════════════
+2. PROBLEM STATEMENT CHOSEN — AND WHY
+═══════════════════════════════════════════════════════════════════
+
+CHOSEN: PS2 — "AI-Powered Financial Inclusion: Dynamic Risk
+Assessment for Underserved Segments"
+
+Build an adaptive credit risk system using alternative data (mobile
+usage, transaction behaviour, social signals) for underbanked and
+unbanked populations — explainable, minimising bias, compliant.
+
+REJECTED:
+- PS1 (Real-Time Fraud Detection): better live demo, but its hard
+  questions bottom out quickly at threshold tuning.
+- PS3 (Multi-Modal Underwriting): PS2 + PS1 + compliance. Roughly
+  double the build; not viable solo.
+
+WHY PS2: the candidate's stated goal is demonstrating deep
+understanding to a panel, not a flashy demo. PS2's hard question —
+"your model rejected this person, justify it" — does not bottom out.
+It opens into explainability-vs-accuracy, proxy discrimination,
+mutually incompatible fairness definitions, and reject inference.
+Synchrony also staffs a real fair-lending compliance function, so
+speaking that language signals job fit.
+
+═══════════════════════════════════════════════════════════════════
+3. CORE DESIGN DECISIONS
+═══════════════════════════════════════════════════════════════════
+
+SYNTHETIC DATA — deliberate and disclosed
+All data synthetic. Stated in README, generator, and UI. Being
+visibly honest about this is a strength; overstating is far worse
+than a modest scope honestly described.
+
+REGION AS PLANTED PROTECTED ATTRIBUTE — the central design choice
+`region` correlates with FEATURE VALUES but NOT with the repayment
+label. It is never a model feature but IS retained for measurement.
+Effect: a model that never sees region still disadvantages groups
+through correlated features. That is proxy discrimination reproduced
+in miniature, and it is the backbone of the whole submission.
+
+EXPLAINABILITY: SHAP, NOT LLM OPINION
+Scoring returns score + decision + ranked SHAP contributions. The
+natural-language summary is DERIVED DETERMINISTICALLY from SHAP
+values (services/nl_summary.py), never independently reasoned by an
+LLM. Claude is isolated to the policy-document assistant and has
+zero influence on any credit decision. Rationale: an explanation
+that contradicts the model means the system lies persuasively to
+rejected applicants.
+
+COMPLIANCE / AUDIT
+Append-only SHA-256 hash-chained AuditRecord rows with genesis hash,
+storing model version, inputs, and SHAP output. Tampering breaks
+every subsequent hash. Rationale: the regulator's real question is
+"justify a decision you made eight months ago," answerable only if
+model version and inputs were captured at decision time.
+
+RAG / pgvector — DELIBERATELY MINIMAL
+Core credit model is tabular ML with no retrieval. Embeddings stored
+as JSON with cosine similarity in Python (pg_cosine backend) for the
+policy assistant only. Interface is abstracted so pgvector could be
+swapped in. Prepared answer: "vector search would fit for retrieving
+similar borrower profiles as decision precedent, but we prioritised
+the explainability and fairness layers."
+
+METRIC REPORTING — CRITICAL
+Label mapping: 0 = default, 1 = repaid. Confusion matrix is
+[[TN,FP],[FN,TP]] with default as the negative class.
+Report DEFAULT-CLASS metrics first. Repayer metrics are majority-
+class (~82%) and must never be quoted as headline results.
+
+CUTOFF ASYMMETRY — know this before presenting
+False approval rate is computed at the 0.5 classifier cutoff.
+False rejection rate is computed at the 0.35 approval cutoff
+(counting both review and decline as rejection, since the applicant
+did not receive credit either way). These are NOT a matched pair and
+must not be presented as one. Footnoted in results.md.
+
+═══════════════════════════════════════════════════════════════════
+4. CURRENT STATE — SOFTWARE ~90% DONE, SUBMISSION ~35%
+═══════════════════════════════════════════════════════════════════
+
+TREE:
+  synchrony/
+  ├─ backend/
+  │  ├─ app/
+  │  │  ├─ data/            generator, seed, policy docs, CSV
+  │  │  ├─ ml/              features, train, scoring, explainer
+  │  │  ├─ routers/         auth, score, audit, compliance, assistant
+  │  │  ├─ services/        bias, drift, nl_summary, claude_client,
+  │  │  │                   audit_logger, vector_store
+  │  │  ├─ config.py, db.py, models.py, main.py, schemas.py
+  │  │  └─ models_store/    model_v1 + model_v1-mitigated artifacts
+  │  ├─ tests/              63 passed, 1 skipped
+  │  ├─ .env                gitignored, real credentials
+  │  └─ requirements.txt, pytest.ini
+  ├─ frontend/              React/Vite, running on 5173
+  ├─ docs/                  architecture.md, data-schema.md,
+  │                         demo-script.md, PPT-outline.md
+  ├─ notes/                 Obsidian vault — index, decisions,
+  │                         questions, demo-script, ppt-outline,
+  │                         results
+  ├─ README.md (incl. Design Decisions section)
+  ├─ SPEC.md, HANDOVER.md, BUGS.md, CLAUDE.md, AGENTS.md
+  └─ .env.example, .gitignore
+
+DATABASE — PROVISIONED AND VERIFIED
+PostgreSQL 16 on 5432 (the one in use). PostgreSQL 18 on 5433
+(unused). Database ps2_credit created from template0 (PG16's default
+template had a corrupted relation). Role ps2_app owns it.
+backend/.env exists and is gitignored.
+
+END-TO-END VERIFIED (as of ~00:30 on 20 Aug):
+  · /health executes SELECT 1, returns 503 on DB failure
+  · Backend on 0.0.0.0:8000 (NOT 127.0.0.1 — the frontend cannot
+    reach a loopback-only bind)
+  · Login works, scoring works, audit row 10002 written
+  · SHAP output renders in the UI
+  · Live health integration test passes
+  · Committed as 65be656
+
+DATA: 10,000 applicants, 18.11% default rate, seeded (random_state
+=42). Do NOT regenerate the CSV — every reported number changes.
+Training only reads it; `python -m app.ml.train` is safe and
+reproduces identical numbers.
+
+═══════════════════════════════════════════════════════════════════
+5. CURRENT NUMBERS — model v1
+═══════════════════════════════════════════════════════════════════
+
+AUC                 0.8913232200032136
+Accuracy            0.8672  (misleading — see below)
+Confusion matrix    [[223, 230], [102, 1945]]
+
+DEFAULT CLASS (the one that matters):
+  precision  0.6862   (223/325)
+  recall     0.4923   (223/453)  ← catches under half of defaulters
+  F1         0.5730
+
+REPAID CLASS (majority, ~82% — NOT a headline):
+  precision  0.8943   recall  0.9502   F1  0.9214
+
+Why accuracy is misleading: at an 18% default rate, a trivial
+"everyone repays" model scores ~82%. Being able to say this is a
+good moment with the panel.
+
+FAIRNESS:
+  Disparate impact  0.898  (PASSES four-fifths rule)
+  Previously        0.767  (FAILED, under the old 43.6% default rate)
+  v1-mitigated      0.991  (drops the two proxy features, costs
+                            ~0.02 AUC)
+
+FALSE REJECTION RATE BY REGION (0.35 approval cutoff):
+  south  0.1280 ← highest
+  east   0.0998
+  north  0.0669
+  west   0.0524
+
+DEFAULT RECALL BY REGION:
+  north  0.414 ← worst
+  south  0.570 ← best
+
+APPROVAL RATE: south lowest at 0.7638
+
+═══════════════════════════════════════════════════════════════════
+6. ⚑ THE CENTREPIECE FINDING — build the deck around this
+═══════════════════════════════════════════════════════════════════
+
+The harms are SPLIT ACROSS REGIONS, not stacked on one group:
+
+  SOUTH bears the INCLUSION harm — lowest approval rate (0.7638) and
+  highest false rejection rate (0.1280). Creditworthy people denied
+  credit. This is precisely the harm PS2 exists to solve.
+
+  NORTH bears the ACCURACY harm — worst default recall (0.414).
+  Nearly 60% of its defaulters are approved. The model has weaker
+  evidence about this population, so its approvals there are less
+  earned.
+
+The framing:
+"Disparate impact passes at 0.898. But the error breakdown shows
+south is rejected most often despite the model reading its
+applicants most clearly, while north gets approved more readily on
+much weaker evidence. Two different failures, two different fixes,
+and a single fairness metric shows neither."
+
+Secondary finding: disparate impact moved 0.767 → 0.898 purely from
+correcting the synthetic default rate 43.6% → 18.11%. DI is
+sensitive to base rate. That sensitivity is itself an argument for
+not relying on it alone.
+
+⚠ OPEN ITEM: docs/demo-script.md line ~25-27 says south is "most
+affected by the proxy-discrimination pattern," justified by the
+generator's infra factor (south 0.55, north 1.00). But north has the
+worse default recall. Check generate_synthetic.py per-region
+parameters and make the script name regions consistently. Likely
+resolution: south has worse FEATURE VALUES, north has NOISIER
+features — coherent, but must be stated deliberately or it reads as
+a contradiction.
+
+═══════════════════════════════════════════════════════════════════
+7. ⚠️ CRITICAL WARNINGS FOR ANY AGENT
+═══════════════════════════════════════════════════════════════════
+
+DO NOT MIGRATE THE DATABASE SCHEMA. The five-table schema (users,
+applicants, audit_records, model_versions, policy_docs) is
+load-bearing for the ML pipeline, all tests, and the frontend. An
+earlier planning doc specified a three-table schema; that assumed a
+greenfield project and DOES NOT APPLY. Disregard any reference to it.
+
+DO NOT REGENERATE synthetic_applicants.csv. Every number in the deck
+and in results.md derives from the current file.
+
+DO NOT bind the backend to 127.0.0.1 — the frontend cannot reach it.
+Use 0.0.0.0:8000.
+
+Deprioritised, do not spend time on: Mermaid rewrite of
+architecture.md, null-value generation, Makefile, pinning
+requirements.
+
+═══════════════════════════════════════════════════════════════════
+8. REMAINING WORK — ~23 HOURS
+═══════════════════════════════════════════════════════════════════
+
+DONE: /health, data regeneration, retraining, tests, README design
+decisions, notes vault, .env audit, metric relabelling, false
+rejection rate by region, demo-script mitigation framing.
+
+STILL OWED:
+1. Resolve the south/north consistency question in demo-script.md
+   (section 6 above)
+2. decisions.md — drafted, but THREE entries were written without
+   verifying the code: missing-value handling, vector search, and
+   parts of feature selection. Read those files and confirm the
+   reasoning matches reality before relying on it.
+3. PPT / PDF — outline exists, no content. Build around section 6.
+4. Recorded demo — script exists, narration lines blank. Budget
+   2-3 takes.
+5. ZIP named by ROLL NUMBER ONLY
+6. Email to Technologyinterns@syf.com before 12:00 PM on the 21st.
+   Send the night before if possible; leave the morning as buffer.
+
+README must tell a grader to copy .env.example to .env and fill it
+in — .env is gitignored, so the repo will not run out of the box.
+
+═══════════════════════════════════════════════════════════════════
+9. PANEL PREP — ANSWER THESE COLD (for the 24th/25th)
+═══════════════════════════════════════════════════════════════════
+
+1. Which features were used, and why each is defensible to a
+   regulator.
+2. How proxy discrimination is detected, and what is done about it.
+3. Which fairness definition was optimised for, and what was given up.
+4. What happens to the model six months after deployment.
+5. Where the model should REFUSE to decide and escalate to a human.
+6. Why accuracy is the wrong headline metric here.
+7. How the LLM explanation is prevented from contradicting the model.
+8. How a decision made months ago can be reconstructed and justified.
+
+LIKELY FOLLOW-UPS (where an interviewer will actually push):
+· Model choice → "Why not the scorecard, if regulators prefer it?"
+· Missing values → "Then how do you serve a thin-file applicant with
+  gaps? Isn't that your entire target user?" (Answer: missingness
+  indicator, so absence is treated as informative rather than
+  guessed or refused.)
+· Region exclusion → "If you drop the two proxy features, won't new
+  proxies just emerge?"
+· Audit log → "Who can write to it? What stops an admin rebuilding
+  the whole chain?"
+
+Have opinions, not descriptions. "We chose A over B because…" scores
+far higher than "we implemented A."
+
+═══════════════════════════════════════════════════════════════════
+10. HOUSEKEEPING
+═══════════════════════════════════════════════════════════════════
+
+The local PostgreSQL password was shared in plaintext with an agent
+and lives in backend/.env. Fine for local dev; change it after the
+hackathon and do not reuse it elsewhere.
+
+Confirm backend/.env was never committed:
+  git log --all --full-history -- backend/.env
+If it appears, the credential is in history and would ship inside
+the submission ZIP.
+
+═══════════════════════════════════════════════════════════════════
+END
+═══════════════════════════════════════════════════════════════════
