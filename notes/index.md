@@ -2,6 +2,4 @@
 
 - [[decisions]]
 - [[questions]]
-- [[demo-script]]
-- [[ppt-outline]]
 - [[results]]

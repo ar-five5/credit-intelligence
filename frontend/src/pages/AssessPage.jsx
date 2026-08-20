@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import client from "../api/client.js";
 import ScoreResult from "../components/ScoreResult.jsx";
+import { REGIONS } from "../constants.js";
 
 const FEATURE_FIELDS = [
   { name: "mobile_recharge_freq", label: "Mobile recharge frequency (per month)", min: 0, max: 15, step: 0.1 },
@@ -21,8 +22,6 @@ const DEFAULT_MANUAL = {
   rent_payment_consistency: 0.7,
   device_app_tenure_months: 12,
 };
-
-const REGIONS = ["north", "south", "east", "west"];
 
 export default function AssessPage() {
   const [mode, setMode] = useState("picker");

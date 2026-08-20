@@ -42,6 +42,14 @@ def test_score_with_manual_features_writes_audit_record(client):
     assert abs(total - body["risk_score"]) < 1e-6
 
 
+def test_score_with_manual_features_missing_region_rejected(client):
+    """Without a region, protected_group would fall back to "unknown" and leak a spurious fifth
+    group into the live disparate-impact calculation — region is required for manual entry."""
+    headers = auth_headers(client, "officer")
+    resp = client.post("/score", json={"features": MANUAL_FEATURES}, headers=headers)
+    assert resp.status_code == 422
+
+
 def test_score_with_applicant_id_uses_stored_features(client, db_session):
     db_session.add(Applicant(
         applicant_id="SYN-TEST-1", region="south", true_label=1, is_synthetic=True, **MANUAL_FEATURES,

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import client from "../api/client.js";
 import ShapWaterfall from "../components/ShapWaterfall.jsx";
+import { REGIONS } from "../constants.js";
 
 const DECISION_PILL = {
   approve: "pill pill-approve",
@@ -100,10 +101,11 @@ export default function AuditPage() {
           </select>
           <select value={regionFilter} onChange={(e) => setRegionFilter(e.target.value)}>
             <option value="">All regions</option>
-            <option value="north">north</option>
-            <option value="south">south</option>
-            <option value="east">east</option>
-            <option value="west">west</option>
+            {REGIONS.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
           </select>
         </div>
 

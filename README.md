@@ -28,8 +28,6 @@ Full architecture: [`docs/architecture.md`](docs/architecture.md). Data model:
 - [`notes/decisions.md`](notes/decisions.md) — design choices and the reasoning behind them
 - [`notes/results.md`](notes/results.md) — model performance and regional metrics, as measured
 - [`notes/questions.md`](notes/questions.md) — open questions the project can and can't yet answer
-- [`notes/demo-script.md`](notes/demo-script.md) — working notes for the recorded demo
-- [`notes/ppt-outline.md`](notes/ppt-outline.md) — working notes for the slide deck
 
 **Internal build history** — records of the build process itself, not current documentation
 (each is marked at the top of the file):

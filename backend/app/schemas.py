@@ -1,5 +1,5 @@
 """Pydantic request/response models. Extended per-router as endpoints are added."""
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 
 class HealthResponse(BaseModel):
@@ -35,6 +35,15 @@ class ScoreRequest(BaseModel):
     applicant_id: str | None = None
     features: ManualFeatures | None = None
     region: str | None = None  # only used for manual entry with no applicant_id
+
+    @model_validator(mode="after")
+    def _region_required_for_manual_entry(self) -> "ScoreRequest":
+        """Manual entry (features given, no applicant_id) has no applicant record to source a
+        region from — without this, protected_group would silently fall back to "unknown" and
+        leak a fifth, spurious group into the live disparate-impact calculation."""
+        if self.applicant_id is None and self.features is not None and self.region is None:
+            raise ValueError("region is required when scoring manually entered features")
+        return self
 
 
 class ContributionOut(BaseModel):

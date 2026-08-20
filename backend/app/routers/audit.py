@@ -9,6 +9,7 @@ from app.deps import get_current_user
 from app.ml.explainer import explain_prediction
 from app.ml.features import build_feature_vector
 from app.ml.model_registry import load_model
+from app.ml.scorer import risk_score_from_proba
 from app.models import AuditRecord, User
 from app.schemas import (
     AuditListResponse, AuditRecordDetail, AuditRecordSummary, ReExplainResponse, VerifyChainResponse,
@@ -94,7 +95,7 @@ def re_explain(
 
     feature_vector = build_feature_vector(record.feature_values)
     model = load_model(record.model_version)
-    risk_score = 1.0 - float(model.predict_proba(feature_vector.reshape(1, -1))[0, 1])
+    risk_score = risk_score_from_proba(float(model.predict_proba(feature_vector.reshape(1, -1))[0, 1]))
     explanation = explain_prediction(record.model_version, feature_vector)
     nl_summary = build_nl_summary(risk_score, record.decision, explanation["contributions"])
 

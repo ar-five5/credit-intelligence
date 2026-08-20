@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.ml.model_registry import get_active_version, get_meta, load_model
-from app.ml.scorer import APPROVE_MAX
+from app.ml.scorer import APPROVE_MAX, risk_score_from_proba
 from app.models import AuditRecord
 
 DATA_PATH = Path(__file__).resolve().parent.parent / "data" / "synthetic_applicants.csv"
@@ -70,7 +70,7 @@ def mitigation_comparison() -> dict:
         meta = get_meta(version)
         cols = meta["feature_list"]
         model = load_model(version)
-        risk_score = 1 - model.predict_proba(df[cols].values)[:, 1]
+        risk_score = risk_score_from_proba(model.predict_proba(df[cols].values)[:, 1])
         approved = pd.Series((risk_score < APPROVE_MAX).astype(int), index=df.index)
         rates = approved.groupby(df["region"]).mean().round(4).to_dict()
         comparison[version] = {

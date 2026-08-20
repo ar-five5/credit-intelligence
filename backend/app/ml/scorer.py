@@ -20,13 +20,23 @@ def _decide(risk_score: float) -> str:
 
 
 #creditworthiness-eval
+def risk_score_from_proba(p_good):
+    """Risk score is the complement of the model's predicted probability of repayment. Single
+    source of truth — scorer.py, audit.py (re-explain), and bias.py (mitigation comparison) all
+    call this instead of repeating `1.0 - p_good` independently. Works for a scalar `p_good`
+    (single applicant) or a numpy array (batch), since `1.0 - x` broadcasts identically either way.
+    """
+    return 1.0 - p_good
+
+
+#creditworthiness-eval
 def score_applicant(raw_features: dict) -> dict:
     version = get_active_version()
     model = load_model(version)
     feature_vector = build_feature_vector(raw_features)
 
     p_good = float(model.predict_proba(feature_vector.reshape(1, -1))[0, 1])
-    risk_score = 1.0 - p_good
+    risk_score = risk_score_from_proba(p_good)
 
     explanation = explain_prediction(version, feature_vector)
 

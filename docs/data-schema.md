@@ -92,21 +92,27 @@ makes any out-of-band tamper detectable via `GET /audit/verify-chain`.
 them); if provided, it overrides — supports the "manual alt-data entry" UI path.
 
 ### `POST /score` response (also what gets persisted to `audit_records`)
+Captured from a live call against the running app (`applicant_id: SYN-00042`) — real output, not
+illustrative:
 ```json
 {
   "applicant_id": "SYN-00042",
   "model_version": "v1",
-  "risk_score": 0.27,
+  "risk_score": 0.26233429844970213,
   "decision": "approve",
-  "base_value": 0.41,
+  "base_value": 0.18563022684825714,
   "contributions": [
-    {"feature": "utility_bill_timeliness", "value": 0.93, "contribution": -0.09},
-    {"feature": "rent_payment_consistency", "value": 0.88, "contribution": -0.06},
-    {"feature": "upi_txn_variance", "value": 0.22, "contribution": 0.02}
+    {"feature": "mobile_recharge_freq", "value": 2.27, "contribution": 0.09295199199500566},
+    {"feature": "rent_payment_consistency", "value": 0.4340232642460192, "contribution": 0.08123224967714536},
+    {"feature": "device_app_tenure_months", "value": 27.0, "contribution": -0.06479983697926035},
+    {"feature": "upi_txn_count", "value": 44.0, "contribution": -0.05037564249080782},
+    {"feature": "mobile_recharge_regularity", "value": 0.4913258909527303, "contribution": 0.0479297808602486},
+    {"feature": "upi_txn_variance", "value": 0.3094530248994225, "contribution": -0.028819082656927345},
+    {"feature": "utility_bill_timeliness", "value": 0.5239248623327056, "contribution": -0.0014153853303887124}
   ],
-  "nl_summary": "Risk score 0.27 (approve). The strongest factor lowering risk was utility bill timeliness (0.93), followed by rent payment consistency (0.88). ...",
-  "audit_id": 1031,
-  "created_at": "2026-08-19T21:40:00Z"
+  "nl_summary": "Risk score 0.26 - application approved. Factors increasing risk: mobile recharge frequency (2.27), rent payment consistency (0.43). Factors reducing risk: device/app tenure (27.00), UPI transaction count (44.00).",
+  "audit_id": 10009,
+  "created_at": "2026-08-20T18:00:52.657049+00:00"
 }
 ```
 
@@ -144,4 +150,9 @@ these are different cutoffs and are not a matched pair.
 ## 3. Environment variables (see `.env.example`)
 `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
 `VECTOR_BACKEND` (`pg_cosine` current implementation; a future pgvector backend would require its
-own implementation), `CORS_ORIGINS`, `ENVIRONMENT`.
+own implementation), `CORS_ORIGINS`, `ENVIRONMENT`, and five scoring/fairness/drift thresholds:
+- `APPROVE_MAX_THRESHOLD` — risk_score below this → `approve` (default `0.35`)
+- `REVIEW_MAX_THRESHOLD` — risk_score below this (and not approved) → `review`, else `decline` (default `0.60`)
+- `DISPARATE_IMPACT_THRESHOLD` — minimum passing ratio for the four-fifths rule (default `0.8`)
+- `DRIFT_PSI_MODERATE_THRESHOLD` — PSI below this → `stable` (default `0.1`)
+- `DRIFT_PSI_SIGNIFICANT_THRESHOLD` — PSI below this → `moderate`, else `significant` (default `0.25`)

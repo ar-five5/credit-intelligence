@@ -126,10 +126,10 @@ export default function CompliancePage() {
             <thead>
               <tr>
                 <th>Region</th>
-                <th className="num">Approval rate</th>
-                <th className="num">Accuracy</th>
-                <th className="num">Default recall</th>
-                <th className="num">False rejection rate</th>
+                <th className="num">Approval rate (live)</th>
+                <th className="num">Accuracy (held-out)</th>
+                <th className="num">Default recall (held-out)</th>
+                <th className="num">False rejection rate (held-out)</th>
               </tr>
             </thead>
             <tbody>
@@ -144,6 +144,11 @@ export default function CompliancePage() {
               ))}
             </tbody>
           </table>
+          <p className="caption">
+            Approval rate is computed live from the audit log. Accuracy, default recall, and false
+            rejection rate come from the model's held-out test-set evaluation — a different
+            source, not a live measurement.
+          </p>
           <p className="caption">
             <strong>Approval rate</strong> — share of applicants approved. <strong>Accuracy</strong> —
             share of predictions matching the true outcome, on a held-out test set.{" "}
