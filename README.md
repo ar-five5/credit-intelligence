@@ -65,6 +65,10 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000
 Backend is now at `http://localhost:8000` (interactive API docs at `/docs`).
 Do not bind this demo to `127.0.0.1`; the frontend cannot reach a loopback-only backend bind.
 
+> **`python -m app.ml.train` is required, not optional.** The trained `.joblib` model artifacts
+> under `backend/app/models_store/` are gitignored, so a fresh clone has no model to score with.
+> Scoring and SHAP explanations will fail until this step has been run at least once.
+
 ### 3. Frontend
 
 ```bash

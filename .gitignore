@@ -24,8 +24,8 @@ npm-debug.log*
 backend/app/data/synthetic_applicants.csv
 backend/app/models_store/*.joblib
 backend/app/models_store/*.meta.json
-backend/*.db
-backend/*.sqlite
+*.db
+*.sqlite
 *.log
 
 # OS / editor
@@ -36,4 +36,7 @@ Thumbs.db
 
 # Submission packaging output
 *.zip
-demo/*.mp4
+*.mp4
+
+# Session work reports (internal, not part of the deliverable)
+FINAL-REPORT.txt
