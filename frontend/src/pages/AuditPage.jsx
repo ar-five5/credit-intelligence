@@ -2,6 +2,12 @@ import { useEffect, useState } from "react";
 import client from "../api/client.js";
 import ShapWaterfall from "../components/ShapWaterfall.jsx";
 
+const DECISION_PILL = {
+  approve: "pill pill-approve",
+  review: "pill pill-review",
+  decline: "pill pill-decline",
+};
+
 export default function AuditPage() {
   const [records, setRecords] = useState([]);
   const [total, setTotal] = useState(0);
@@ -64,9 +70,13 @@ export default function AuditPage() {
           Verify chain integrity
         </button>
       </div>
+      <p className="page-subtitle">
+        Every assessment is written to a tamper-evident, hash-chained record — click a row to see
+        the full inputs and explanation behind that decision.
+      </p>
 
       {chainStatus && (
-        <div className="card">
+        <div className={`card callout ${chainStatus.valid ? "callout-pass" : "callout-fail"}`}>
           <strong className={chainStatus.valid ? "pass" : "fail"}>
             {chainStatus.valid ? "Chain intact" : "Chain broken"}
           </strong>{" "}
@@ -106,7 +116,7 @@ export default function AuditPage() {
               <th>Applicant</th>
               <th>Date</th>
               <th>Region</th>
-              <th>Risk score</th>
+              <th className="num">Risk score</th>
               <th>Decision</th>
               <th>Model</th>
             </tr>
@@ -118,8 +128,10 @@ export default function AuditPage() {
                 <td>{r.applicant_id}</td>
                 <td>{new Date(r.created_at).toLocaleString()}</td>
                 <td>{r.protected_group}</td>
-                <td>{r.risk_score.toFixed(2)}</td>
-                <td>{r.decision}</td>
+                <td className="num">{r.risk_score.toFixed(2)}</td>
+                <td>
+                  <span className={DECISION_PILL[r.decision] || "pill"}>{r.decision}</span>
+                </td>
                 <td>{r.model_version}</td>
               </tr>
             ))}
@@ -152,9 +164,9 @@ export default function AuditPage() {
               <dt>Protected group</dt>
               <dd>{detail.protected_group}</dd>
               <dt>Record hash</dt>
-              <dd>{detail.record_hash}</dd>
+              <dd className="hash">{detail.record_hash}</dd>
               <dt>Prev hash</dt>
-              <dd>{detail.prev_hash}</dd>
+              <dd className="hash">{detail.prev_hash}</dd>
             </dl>
 
             <p className="nl-summary">{detail.nl_summary}</p>
@@ -169,7 +181,10 @@ export default function AuditPage() {
             <button onClick={runReExplain}>Re-explain from stored model version + inputs</button>
 
             {reExplainResult && (
-              <div className="card" style={{ marginTop: 12 }}>
+              <div
+                className={`callout ${reExplainResult.matches_stored_record ? "callout-pass" : "callout-fail"}`}
+                style={{ marginTop: 12 }}
+              >
                 <strong className={reExplainResult.matches_stored_record ? "pass" : "fail"}>
                   {reExplainResult.matches_stored_record
                     ? "Reproduced exactly — matches the stored decision."

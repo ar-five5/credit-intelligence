@@ -30,9 +30,10 @@ export default function AssistantPage() {
       <div className="page-header">
         <h1>Credit Policy Assistant</h1>
       </div>
-      <p className="muted">
-        Answers are grounded in the synthetic policy corpus only (retrieval-augmented) and never
-        issue lending decisions — this is isolated from the risk scoring model.
+      <p className="page-subtitle">
+        Ask about lending policy in plain language. Answers are grounded in the synthetic policy
+        corpus only and never issue a lending decision — this is isolated from the risk scoring
+        model.
       </p>
 
       <div className="card">

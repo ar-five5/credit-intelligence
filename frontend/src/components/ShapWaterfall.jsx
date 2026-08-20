@@ -1,7 +1,7 @@
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const RISK_COLOR = "#dc2626";
-const SAFE_COLOR = "#16a34a";
+const RISK_COLOR = "#b91c1c";
+const SAFE_COLOR = "#15803d";
 const BASE_COLOR = "#64748b";
 
 function formatFeatureName(feature) {

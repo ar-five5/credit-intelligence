@@ -73,6 +73,10 @@ export default function AssessPage() {
       <div className="page-header">
         <h1>Risk Assessment</h1>
       </div>
+      <p className="page-subtitle">
+        Score an applicant on alternative data — mobile, utility, UPI, and rent signals instead of
+        a credit bureau file.
+      </p>
 
       <div className="grid-2">
         <form className="card" onSubmit={handleScore}>
@@ -157,7 +161,10 @@ export default function AssessPage() {
         {result ? (
           <ScoreResult result={result} />
         ) : (
-          <div className="card muted">Run an assessment to see the risk score and SHAP explanation.</div>
+          <div className="card muted">
+            Choose an applicant on the left and click <strong>Run risk assessment</strong> to see
+            the decision, risk score, and a plain-English explanation of what drove it.
+          </div>
         )}
       </div>
     </div>

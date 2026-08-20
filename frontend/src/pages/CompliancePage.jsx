@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import client from "../api/client.js";
 
-const REGION_COLOR = "#2563eb";
+const REGION_COLOR = "#1e4fa3";
+const ACCURACY_COLOR = "#334155";
 
 function toChartData(obj) {
   return Object.entries(obj || {}).map(([name, value]) => ({ name, value }));
@@ -13,9 +14,9 @@ function formatMetric(value) {
 }
 
 function severityColor(severity) {
-  if (severity === "significant") return "#dc2626";
-  if (severity === "moderate") return "#d97706";
-  return "#16a34a";
+  if (severity === "significant") return "#b91c1c";
+  if (severity === "moderate") return "#b45309";
+  return "#15803d";
 }
 
 //bias-check
@@ -77,11 +78,15 @@ export default function CompliancePage() {
       <div className="page-header">
         <h1>Compliance Dashboard</h1>
       </div>
+      <p className="page-subtitle">
+        Live, computed-from-data measures of fairness across regions, and how the model behaves as
+        the applicant population shifts over time.
+      </p>
       {error && <p className="error-text">{error}</p>}
 
       <div className="grid-charts">
         <div className="card">
-          <h3>Approval rate by region (live, from audit log)</h3>
+          <h3>Approval rate by region</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={toChartData(approval)}>
               <CartesianGrid strokeDasharray="3 3" />
@@ -91,52 +96,63 @@ export default function CompliancePage() {
               <Bar dataKey="value" fill={REGION_COLOR} />
             </BarChart>
           </ResponsiveContainer>
+          <p className="caption">
+            Share of applicants approved in each region, computed live from the audit log.
+          </p>
         </div>
 
         <div className="card">
-          <h3>Model accuracy by region (held-out test set)</h3>
+          <h3>Model accuracy by region</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={toChartData(accuracy)}>
               <CartesianGrid strokeDasharray="3 3" />
               <XAxis dataKey="name" />
               <YAxis domain={[0, 1]} />
               <Tooltip formatter={(v) => v.toFixed(3)} />
-              <Bar dataKey="value" fill="#7c3aed" />
+              <Bar dataKey="value" fill={ACCURACY_COLOR} />
             </BarChart>
           </ResponsiveContainer>
+          <p className="caption">
+            How often the model's approve/decline call matches the true outcome, on a held-out
+            test set.
+          </p>
         </div>
       </div>
 
       {regionalMetrics && (
         <div className="card">
-          <h3>Regional metrics by region (SYNTHETIC DATA)</h3>
-          <table>
+          <h3>Regional metrics (SYNTHETIC DATA)</h3>
+          <table className="table-zebra">
             <thead>
               <tr>
                 <th>Region</th>
-                <th>Approval rate (live audit)</th>
-                <th>Accuracy (held-out)</th>
-                <th>Default recall</th>
-                <th>False rejection rate</th>
+                <th className="num">Approval rate</th>
+                <th className="num">Accuracy</th>
+                <th className="num">Default recall</th>
+                <th className="num">False rejection rate</th>
               </tr>
             </thead>
             <tbody>
               {regionalNames.map((region) => (
                 <tr key={region}>
                   <td>{region}</td>
-                  <td>{formatMetric(approval[region])}</td>
-                  <td>{formatMetric(accuracy[region])}</td>
-                  <td>{formatMetric(regionalMetrics.default_recall_by_group?.[region])}</td>
-                  <td>{formatMetric(regionalMetrics.false_rejection_rate_by_group?.[region])}</td>
+                  <td className="num">{formatMetric(approval[region])}</td>
+                  <td className="num">{formatMetric(accuracy[region])}</td>
+                  <td className="num">{formatMetric(regionalMetrics.default_recall_by_group?.[region])}</td>
+                  <td className="num">{formatMetric(regionalMetrics.false_rejection_rate_by_group?.[region])}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <p className="muted">
-            Default recall is measured at the 0.5 classifier cutoff. False rejection rate is
-            measured at the 0.35 approval cutoff.
+          <p className="caption">
+            <strong>Approval rate</strong> — share of applicants approved. <strong>Accuracy</strong> —
+            share of predictions matching the true outcome, on a held-out test set.{" "}
+            <strong>Default recall</strong> — of applicants who actually defaulted, the share the
+            model correctly flagged (measured at the 0.5 classifier cutoff).{" "}
+            <strong>False rejection rate</strong> — creditworthy applicants who were not approved
+            (measured at the 0.35 approval cutoff). Default recall and false rejection rate use
+            different cutoffs, so they are not a matched pair.
           </p>
-          <p className="muted">These use different cutoffs and are not a matched pair.</p>
         </div>
       )}
 
@@ -148,9 +164,8 @@ export default function CompliancePage() {
               <span className="stat-value">{disparateImpact.ratio?.toFixed(3) ?? "N/A"}</span>{" "}
               {disparateImpact.passes_four_fifths_rule ? "— PASSES" : "— FAILS"}
             </span>
-            <p className="muted">
-              Ratio of lowest to highest approval rate across regions. Regulatory guidance flags
-              ratios below 0.80 as potential adverse impact.
+            <p className="caption">
+              Approval rates across regions. Above 0.80 passes the regulatory four-fifths test.
             </p>
           </div>
         </div>
@@ -158,7 +173,11 @@ export default function CompliancePage() {
 
       {mitigation && activeVersion && mitigatedVersion && (
         <div className="card">
-          <h3>Bias mitigation comparison (full synthetic population)</h3>
+          <h3>Bias mitigation comparison</h3>
+          <p className="caption">
+            Same fairness test (above), computed on two model variants over the full synthetic
+            population — with and without the two features most correlated with region.
+          </p>
           <div className="grid-2">
             <div>
               <strong>Baseline ({activeVersion}) — live scoring model</strong>
@@ -179,7 +198,11 @@ export default function CompliancePage() {
       )}
 
       <div className="card">
-        <h3>Feature drift (Population Stability Index vs. training baseline)</h3>
+        <h3>Feature drift vs. training baseline</h3>
+        <p className="caption">
+          How much each alternative-data signal has shifted since the model was trained. A large
+          shift can mean the model is now scoring a different kind of applicant than it learned on.
+        </p>
         <ResponsiveContainer width="100%" height={260}>
           <BarChart data={toChartData(Object.fromEntries(Object.entries(drift).map(([k, v]) => [k, v.psi])))} layout="vertical">
             <CartesianGrid strokeDasharray="3 3" />
@@ -193,7 +216,10 @@ export default function CompliancePage() {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
-        <p className="muted">PSI &lt; 0.1 stable · 0.1-0.25 moderate · &gt; 0.25 significant drift.</p>
+        <p className="caption">
+          PSI (Population Stability Index) below 0.1 is stable, 0.1–0.25 is moderate drift, above
+          0.25 is significant drift.
+        </p>
       </div>
 
       <div className="card">
@@ -213,11 +239,12 @@ export default function CompliancePage() {
             <XAxis dataKey="label" tick={{ fontSize: 12 }} />
             <YAxis domain={[0, "dataMax"]} />
             <Tooltip formatter={(v) => v.toFixed(4)} labelFormatter={(_, p) => p?.[0]?.payload?.period_start?.slice(0, 10)} />
-            <Line type="monotone" dataKey="psi" stroke="#2563eb" strokeWidth={2} dot />
+            <Line type="monotone" dataKey="psi" stroke={REGION_COLOR} strokeWidth={2} dot />
           </LineChart>
         </ResponsiveContainer>
-        <p className="muted">
-          PSI for the selected feature, bucketed chronologically across the seeded audit history.
+        <p className="caption">
+          The same drift measure for the selected feature, tracked chronologically across the
+          seeded audit history.
         </p>
       </div>
     </div>

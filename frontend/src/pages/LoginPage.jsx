@@ -34,7 +34,7 @@ export default function LoginPage() {
     <div className="centered-page">
       <form className="card login-card" onSubmit={handleSubmit}>
         <h1>Credit Intelligence</h1>
-        <p className="muted">Synthetic demo — sign in with a seeded role.</p>
+        <p className="muted">AI-powered credit risk assessment. Synthetic demo — sign in with a seeded role.</p>
 
         <label>
           Username
