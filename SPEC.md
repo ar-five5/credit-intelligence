@@ -1,5 +1,7 @@
 # SPEC.md — MVP Scope & User Flows
 
+> Internal build-process record, not current documentation. See [`README.md`](README.md#repository-guide).
+
 ## Problem statement summary
 Evaluate creditworthiness for unbanked/underserved applicants using **synthetic alternative
 data** (mobile recharge behavior, utility bill timeliness, UPI transaction activity, rent

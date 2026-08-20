@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
     <div className="centered-page">
       <form className="card login-card" onSubmit={handleSubmit}>
-        <h1>PS2 Credit Risk Assessment</h1>
+        <h1>Credit Intelligence</h1>
         <p className="muted">Synthetic demo — sign in with a seeded role.</p>
 
         <label>

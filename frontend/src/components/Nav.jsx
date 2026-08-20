@@ -6,6 +6,7 @@ export default function Nav() {
 
   return (
     <nav className="nav-bar">
+      <span className="nav-brand">Credit Intelligence</span>
       <div className="nav-links">
         <NavLink to="/assess">Assess</NavLink>
         <NavLink to="/audit">Audit Log</NavLink>

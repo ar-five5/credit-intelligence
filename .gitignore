@@ -38,5 +38,6 @@ Thumbs.db
 *.zip
 *.mp4
 
-# Session work reports (internal, not part of the deliverable)
+# Session work reports / agent handoff files (internal, not part of the deliverable)
 FINAL-REPORT.txt
+PROJECT-CONTEXT.txt

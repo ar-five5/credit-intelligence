@@ -1,5 +1,7 @@
 # HANDOVER.md — State Continuity
 
+> Internal build-process record, not current documentation. See [`README.md`](README.md#repository-guide).
+
 _Update this after every major milestone. Attach CLAUDE.md + SPEC.md + HANDOVER.md when opening
 a fresh chat session to reset token cost._
 

@@ -1,5 +1,7 @@
 # BUGS.md — Error & Edge-Case Tracking
 
+> Internal build-process record, not current documentation. See [`README.md`](README.md#repository-guide).
+
 Log format (keep each entry short — max 3 lines of actual error output):
 
 ```

@@ -5,7 +5,8 @@ directly from the Compliance dashboard rather than retyping them — they're liv
 hardcoded, so a fresh screenshot is always accurate.
 
 ## 1. Title
-PS2 — AI-Powered Financial Inclusion: Dynamic Risk Assessment for Underserved Segments.
+Credit Intelligence — AI-Powered Financial Inclusion: Dynamic Risk Assessment for Underserved
+Segments (PS2).
 Roll number. Note: "All data synthetic" in a footer used on every subsequent slide.
 
 ## 2. The problem

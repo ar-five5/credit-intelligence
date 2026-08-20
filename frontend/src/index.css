@@ -49,6 +49,11 @@ body {
   border-bottom: 1px solid var(--border);
 }
 
+.nav-brand {
+  font-weight: 700;
+  font-size: 15px;
+}
+
 .nav-links {
   display: flex;
   gap: 20px;

@@ -1,4 +1,7 @@
-# PS2 — AI-Powered Financial Inclusion: Dynamic Risk Assessment
+# Credit Intelligence — AI-Powered Financial Inclusion (PS2)
+
+*Dynamic risk assessment for underserved segments: AI-powered financial inclusion (Problem
+Statement 2).*
 
 > ⚠ **All data in this project is synthetically generated.** No real applicants, no real
 > personal data, no real lending policy. See [Synthetic data](#synthetic-data) below.
@@ -12,6 +15,21 @@ and mitigates proxy discrimination against a protected attribute (region).
 Full architecture: [`docs/architecture.md`](docs/architecture.md). Data model:
 [`docs/data-schema.md`](docs/data-schema.md). Build state / history:
 [`HANDOVER.md`](HANDOVER.md).
+
+## Repository guide
+
+**Start here** — current, authoritative documentation:
+- [`README.md`](README.md) — this file: setup, tech stack, design decisions
+- [`docs/architecture.md`](docs/architecture.md) — system architecture, AWS deployment mapping
+- [`docs/data-schema.md`](docs/data-schema.md) — database schema and environment variables
+
+**Findings and rationale** — analysis notes behind specific decisions, still current:
+- [`notes/`](notes/) — decisions, results, demo script and PPT working notes, open questions
+
+**Internal build history** — records of the build process itself, not current documentation
+(each is marked at the top of the file):
+- [`SPEC.md`](SPEC.md), [`HANDOVER.md`](HANDOVER.md), [`BUGS.md`](BUGS.md),
+  [`CLAUDE.md`](CLAUDE.md), [`AGENTS.md`](AGENTS.md)
 
 ## Tech stack
 
