@@ -29,7 +29,7 @@ All data flowing through this system is synthetic. See `README.md` → Synthetic
         │ SHAP scoring path              │                            │    │ embed_text (fastembed)│
         │  features -> model(vN)         │                            │    │  -> cosine similarity  │
         │  -> risk_score -> SHAP         │                            │    │     over policy_docs   │
-        │  -> deterministic NL summary   │                            │    │  -> Claude (grounded,   │
+        │  -> deterministic NL summary   │                            │    │  -> Gemini (grounded,   │
         │  (never an LLM)                │                            │    │     guarded, cited)     │
         └───────────────┬────────────────┘                            │    └───────────┬────────────┘
                         │ append-only, hash-chained                   │                │
@@ -61,7 +61,7 @@ summary can never disagree because both are derived from the same numbers server
 
 **FastAPI backend.** Routers: `auth_routes`, `score`, `audit`, `compliance`, `assistant`,
 `applicants`, `model`. Pydantic v2 validates every input (range-constrained alt-data features).
-CORS restricted to the configured frontend origin. All external-service calls (Claude, the
+CORS restricted to the configured frontend origin. All external-service calls (Gemini, the
 embedding model) are caught at the router boundary and translated to clean `502` responses
 instead of leaking raw framework errors — found and fixed via manual integration testing.
 
@@ -95,9 +95,9 @@ each feature's training-time baseline, both as a current snapshot and bucketed o
 **Policy assistant (isolated RAG).** `data/policy_documents.py` holds 8 synthetic policy
 chunks. `services/embeddings.py` (fastembed, local ONNX, no API key) embeds them at seed time;
 `services/vector_store.py` does cosine-similarity retrieval (`VECTOR_BACKEND=pg_cosine`, see
-README); `services/claude_client.py` answers strictly from the retrieved context with a system
+README); `services/llm_client.py` answers strictly from the retrieved context with a system
 prompt that refuses to answer outside it and never issues lending decisions. This path shares no
-code with the scoring path — Claude cannot influence a risk score or its explanation.
+code with the scoring path — Gemini cannot influence a risk score or its explanation.
 
 ## AWS deployment mapping (documented; not deployed for the submission deadline)
 
@@ -123,5 +123,5 @@ submission and the 24–25 Aug panel pitch if a live URL is wanted.
    `nginx` (or swap to Lambda + Mangum for the FastAPI app if preferring serverless).
 3. S3 + CloudFront: `npm run build` in `frontend/`, upload `dist/` to an S3 bucket, serve via
    CloudFront; set `VITE_API_BASE_URL` to the EC2/API Gateway URL before building.
-4. Move `ANTHROPIC_API_KEY` and `JWT_SECRET` into Secrets Manager; reference them as env vars in
+4. Move `GEMINI_API_KEY` and `JWT_SECRET` into Secrets Manager; reference them as env vars in
    the EC2 launch config or Lambda configuration instead of a committed `.env`.

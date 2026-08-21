@@ -1,7 +1,6 @@
 """POST /assistant/query — RAG credit-policy assistant. Fully isolated from the scoring path;
 never touches SHAP, risk scores, or audit records (see CLAUDE.md guardrails).
 """
-import anthropic
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
@@ -9,8 +8,8 @@ from app.db import get_db
 from app.deps import get_current_user
 from app.models import User
 from app.schemas import AssistantQueryRequest, AssistantQueryResponse, AssistantSourceOut
-from app.services.claude_client import generate_grounded_answer
 from app.services.embeddings import embed_text
+from app.services.llm_client import LLMUnavailableError, generate_grounded_answer
 from app.services.vector_store import search_policy_docs
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
@@ -35,11 +34,11 @@ def query_assistant(
     matches = search_policy_docs(db, query_embedding, top_k=3)
     try:
         answer = generate_grounded_answer(payload.question, matches)
-    except anthropic.APIError as exc:
+    except LLMUnavailableError as exc:
         raise HTTPException(
             status.HTTP_502_BAD_GATEWAY,
-            "Policy assistant is temporarily unavailable (upstream Claude API error). "
-            "Check ANTHROPIC_API_KEY in backend/.env.",
+            "Policy assistant is temporarily unavailable (upstream Gemini API error). "
+            "Check GEMINI_API_KEY in backend/.env.",
         ) from exc
     return AssistantQueryResponse(
         answer=answer,

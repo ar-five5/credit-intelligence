@@ -31,7 +31,7 @@ Why: No real alternative-data credit dataset was available, and using one would 
 Alternative rejected: Adapting a public credit dataset such as German Credit or Lending Club. Both lack alternative-data signals entirely, and neither would have let us isolate proxy effects from genuine base-rate differences. The default rate was separately tuned from 43.6% to 18.11% to sit in a realistic range for a lending portfolio.
 
 ## LLM role in explanations
-Choice: SHAP supplies the score explanation and a deterministic natural-language summary; Claude is isolated to the synthetic credit-policy assistant (`backend/app/ml/explainer.py`, `backend/app/services/nl_summary.py`, `backend/app/services/claude_client.py`).
+Choice: SHAP supplies the score explanation and a deterministic natural-language summary; Gemini is isolated to the synthetic credit-policy assistant (`backend/app/ml/explainer.py`, `backend/app/services/nl_summary.py`, `backend/app/services/llm_client.py`).
 Why: An LLM that generates its own account of why an application was declined can produce a fluent explanation that does not match what the model did — meaning the system would be lying to a rejected applicant, and doing so persuasively. The natural-language summary is therefore derived deterministically from SHAP values, so the text and the chart cannot disagree. The LLM is confined to answering questions about policy documents, where it has no influence on any decision.
 Alternative rejected: LLM-generated explanations from the raw feature values. More natural-sounding output, and unacceptable risk: an explanation that contradicts the model is the worst available failure mode in credit decisioning.
 

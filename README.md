@@ -40,17 +40,17 @@ Full architecture: [`docs/architecture.md`](docs/architecture.md). Data model:
 ## Tech stack
 
 - **Frontend**: React 18 + Vite, react-router-dom, axios, recharts
-- **Backend**: Python 3.13, FastAPI, SQLAlchemy 2, scikit-learn, **shap**, fastembed, Anthropic SDK
+- **Backend**: Python 3.13, FastAPI, SQLAlchemy 2, scikit-learn, **shap**, fastembed, Gemini SDK
 - **Database**: PostgreSQL (native local install, or RDS in the AWS mapping)
 - **Vector search**: embeddings stored in Postgres, cosine similarity computed in Python
   (`VECTOR_BACKEND=pg_cosine`) — see [Why not literal pgvector?](#why-not-literal-pgvector)
-- **AI**: Anthropic Claude — used only by the isolated credit-policy assistant, never for scoring
+- **AI**: Google Gemini — used only by the isolated credit-policy assistant, never for scoring
   or explainability (those come from SHAP only; see `CLAUDE.md` guardrails)
 
 ## Prerequisites
 
 - Python 3.13+, Node 18+, a running PostgreSQL instance (local install or RDS)
-- An Anthropic API key (only required for the policy assistant to answer — everything else
+- A Gemini API key (only required for the policy assistant to answer — everything else
   works without one)
 
 ## Setup
@@ -77,7 +77,7 @@ copy ..\.env.example .env       # Windows; `cp ../.env.example .env` elsewhere
 # Edit backend/.env:
 #   DATABASE_URL=postgresql+psycopg://ps2_app:<password>@localhost:5432/ps2_credit
 #   JWT_SECRET=<any long random string>
-#   ANTHROPIC_API_KEY=<your key>   (optional — only the policy assistant needs it)
+#   GEMINI_API_KEY=<your key>   (optional — only the policy assistant needs it)
 
 python -m app.data.generate_synthetic   # writes backend/app/data/synthetic_applicants.csv
 python -m app.ml.train                  # trains model_v1 + the bias-mitigation comparison variant
@@ -131,7 +131,7 @@ See [`.env.example`](.env.example) for the full list with placeholders. Never co
 |---|---|
 | `DATABASE_URL` | SQLAlchemy connection string (Postgres in normal use; tests use SQLite) |
 | `JWT_SECRET` | Signs auth tokens — any long random string, generate a real one for real use |
-| `ANTHROPIC_API_KEY` | Claude API key for the policy assistant only |
+| `GEMINI_API_KEY` | Gemini API key for the policy assistant only |
 | `VECTOR_BACKEND` | `pg_cosine` (current implementation; a future pgvector backend would require its own implementation) |
 | `CORS_ORIGINS` | Comma-separated origins allowed to call the API (defaults to the Vite dev server) |
 
@@ -146,7 +146,7 @@ See [`.env.example`](.env.example) for the full list with placeholders. Never co
 - **Default rate**: The seeded label threshold produces an approximately 18% synthetic default
   rate, keeping the lending portfolio realistic while retaining enough defaults for evaluation.
 - **Model and explanations**: The active model is a versioned gradient-boosting classifier. Risk
-  explanations are rendered from SHAP contributions; Claude is isolated to the policy assistant.
+  explanations are rendered from SHAP contributions; Gemini is isolated to the policy assistant.
 - **Fairness and mitigation**: The compliance dashboard reports approval rates, accuracy by
   region, the four-fifths disparate-impact ratio, and a comparison model that drops the two
   region-correlated proxy features.
@@ -198,7 +198,7 @@ is a follow-up step, not a rewrite.
 ## Responsible AI notes
 
 - **Explainability is SHAP, never an LLM.** The risk score's contribution breakdown (chart and
-  natural-language summary) is derived directly from `shap.TreeExplainer` output. Claude is only
+  natural-language summary) is derived directly from `shap.TreeExplainer` output. Gemini is only
   used for the separate policy-assistant chat and cannot see or influence a risk decision.
 - **Every assessment is application-level tamper-evidently audited**: timestamp, applicant ID, full
   input feature values, model version, risk score, decision, and SHAP vector are hash-chained so tampering is detectable

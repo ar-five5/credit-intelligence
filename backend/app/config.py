@@ -9,8 +9,8 @@ class Settings(BaseSettings):
     database_url: str
     jwt_secret: str
     jwt_expire_minutes: int = 120
-    anthropic_api_key: str = ""
-    anthropic_model: str = "claude-sonnet-5"
+    gemini_api_key: str
+    gemini_model: str = "gemini-3.6-flash"
     vector_backend: str = "pg_cosine"  # current backend; pgvector requires a future implementation
     cors_origins: str = "http://localhost:5173"
     environment: str = "development"

@@ -182,18 +182,17 @@ def test_assistant_query_no_matching_docs_returns_guardrail_message(client, monk
     assert resp.json()["sources"] == []
 
 
-def test_assistant_query_claude_api_error_returns_clean_502(client, db_session, monkeypatch):
-    """A Claude API failure (bad key, rate limit, network) must surface as a clean JSON error,
+def test_assistant_query_llm_api_error_returns_clean_502(client, db_session, monkeypatch):
+    """A Gemini API failure (bad key, rate limit, network) must surface as a clean JSON error,
     never as a raw unhandled 500 — found via manual integration testing against a real (but
     invalid) API key."""
-    import anthropic
-    import httpx
+    from app.services.llm_client import LLMUnavailableError
 
     db_session.add(PolicyDoc(title="Doc", chunk_text="text", embedding=[1.0, 0.0, 0.0]))
     db_session.commit()
 
     def _raise(question, chunks):
-        raise anthropic.APIConnectionError(request=httpx.Request("POST", "https://api.anthropic.com/v1/messages"))
+        raise LLMUnavailableError("upstream Gemini API error")
 
     monkeypatch.setattr(assistant_module, "embed_text", lambda question: [1.0, 0.0, 0.0])
     monkeypatch.setattr(assistant_module, "generate_grounded_answer", _raise)

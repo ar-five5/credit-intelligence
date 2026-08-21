@@ -3,7 +3,7 @@
 ## Before recording — checklist
 - [ ] Real Postgres `.env` configured (not the SQLite dry-run) and `python -m app.data.seed` run
       against it
-- [ ] Real `ANTHROPIC_API_KEY` in `backend/.env` so the assistant actually answers
+- [ ] Real `GEMINI_API_KEY` in `backend/.env` so the assistant actually answers
 - [ ] Backend running: `uvicorn app.main:app --host 0.0.0.0 --port 8000` (no `--reload` noise in the recording)
 - [ ] Frontend running: `npm run dev`, browser at `http://localhost:5173`, zoomed to a readable size
 - [ ] Logged out (start the recording from the login screen)
@@ -84,7 +84,7 @@ Point at the drift chart briefly.
 Switch to **Policy Assistant**. Ask: *"What risk score range gets auto-approved, and what
 alternative data can we use for a thin-file applicant?"*
 
-> "This is Claude, but fully separated from the scoring model — it only answers from our
+> "This is Gemini, but fully separated from the scoring model — it only answers from our
 > synthetic policy documents, cites its source, and can never issue a lending decision itself."
 
 **2:45–3:00 — Close.**

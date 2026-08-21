@@ -1,10 +1,15 @@
-"""Grounded RAG answer generation via Claude. Guardrails: answer ONLY from retrieved policy
+"""Grounded RAG answer generation via Gemini. Guardrails: answer ONLY from retrieved policy
 context, cite sources, refuse when nothing relevant was retrieved, never issue a lending
 decision. Fully isolated from the SHAP scoring/explainability path — see CLAUDE.md guardrails.
 """
-from anthropic import Anthropic
+from google import genai
+from google.genai import errors, types
 
 from app.config import get_settings
+
+
+class LLMUnavailableError(RuntimeError):
+    """Upstream LLM could not answer. Routers render this as a clean 502, never a stack trace."""
 
 SYSTEM_PROMPT = """You are a credit-policy assistant for a hackathon prototype lending platform.
 You answer loan officers' questions about internal lending policy using ONLY the policy excerpts
@@ -29,6 +34,12 @@ NO_CONTEXT_MESSAGE = (
 )
 
 
+def _build_client(api_key: str) -> genai.Client:
+    if not api_key:
+        raise LLMUnavailableError("GEMINI_API_KEY is not set")
+    return genai.Client(api_key=api_key)
+
+
 #creditworthiness-eval
 def generate_grounded_answer(question: str, context_chunks: list[dict]) -> str:
     if not context_chunks:
@@ -36,14 +47,21 @@ def generate_grounded_answer(question: str, context_chunks: list[dict]) -> str:
 
     settings = get_settings()
     context_block = "\n\n".join(f"[{c['title']}]\n{c['chunk_text']}" for c in context_chunks)
-    client = Anthropic(api_key=settings.anthropic_api_key)
-    response = client.messages.create(
-        model=settings.anthropic_model,
-        max_tokens=400,
-        system=SYSTEM_PROMPT,
-        messages=[{
-            "role": "user",
-            "content": f"<policy_context>\n{context_block}\n</policy_context>\n\nQuestion: {question}",
-        }],
-    )
-    return response.content[0].text
+    client = _build_client(settings.gemini_api_key)
+    try:
+        response = client.models.generate_content(
+            model=settings.gemini_model,
+            contents=f"<policy_context>\n{context_block}\n</policy_context>\n\nQuestion: {question}",
+            config=types.GenerateContentConfig(
+                system_instruction=SYSTEM_PROMPT,
+                max_output_tokens=2048,
+                thinking_config=types.ThinkingConfig(thinking_level="MINIMAL"),
+            ),
+        )
+    except errors.APIError as exc:
+        raise LLMUnavailableError(str(exc)) from exc
+
+    answer = (response.text or "").strip()
+    if not answer:
+        raise LLMUnavailableError("Gemini returned an empty response")
+    return answer

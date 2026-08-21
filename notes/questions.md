@@ -7,7 +7,7 @@
 - How is proxy discrimination demonstrated and mitigated in this prototype? `backend/app/data/generate_synthetic.py` suppresses two region-correlated proxy features and `backend/app/services/bias.py` compares the baseline with `v1-mitigated`.
 - How is fairness measured? `backend/app/services/bias.py` computes approval rate, accuracy-by-group metadata, and the four-fifths disparate-impact ratio.
 - How can a past decision be reproduced? `backend/app/routers/audit.py` stores the model version, feature values, and SHAP data and exposes re-explanation and chain verification.
-- How is an explanation prevented from contradicting the model? `backend/app/ml/explainer.py` produces SHAP values, `backend/app/services/nl_summary.py` renders them deterministically, and Claude is only called by the isolated policy assistant.
+- How is an explanation prevented from contradicting the model? `backend/app/ml/explainer.py` produces SHAP values, `backend/app/services/nl_summary.py` renders them deterministically, and Gemini is only called by the isolated policy assistant.
 - How is drift monitored? `backend/app/services/drift.py` computes PSI against training-time baselines and exposes snapshot and time-series endpoints.
 - What happens when the policy assistant has no grounded context? `backend/app/services/vector_store.py` and `backend/app/routers/assistant.py` return a guarded response rather than a scoring decision.
 

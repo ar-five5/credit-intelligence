@@ -148,7 +148,7 @@ these are different cutoffs and are not a matched pair.
 ```
 
 ## 3. Environment variables (see `.env.example`)
-`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`,
+`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRE_MINUTES`, `GEMINI_API_KEY`, `GEMINI_MODEL`,
 `VECTOR_BACKEND` (`pg_cosine` current implementation; a future pgvector backend would require its
 own implementation), `CORS_ORIGINS`, `ENVIRONMENT`, and five scoring/fairness/drift thresholds:
 - `APPROVE_MAX_THRESHOLD` — risk_score below this → `approve` (default `0.35`)

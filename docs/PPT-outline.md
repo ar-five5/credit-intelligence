@@ -17,7 +17,7 @@ Roll number. Note: "All data synthetic" in a footer used on every subsequent sli
 
 ## 3. Approach — architecture at a glance
 Paste the ASCII diagram from `docs/architecture.md` (or redraw it cleanly): React → FastAPI →
-PostgreSQL, with the SHAP scoring path and the isolated Claude/RAG assistant path shown as
+PostgreSQL, with the SHAP scoring path and the isolated Gemini/RAG assistant path shown as
 clearly separate branches. One sentence per tier.
 
 ## 4. Synthetic data, honestly
@@ -50,9 +50,9 @@ clearly separate branches. One sentence per tier.
   comparison, not a hardcoded slide number.
 - Feature drift (PSI) monitored continuously against the training baseline.
 
-## 8. Policy assistant — Claude, isolated
+## 8. Policy assistant — Gemini, isolated
 - RAG over 8 synthetic policy documents, local embeddings (fastembed), cosine retrieval.
-- Claude answers *only* from retrieved context, cites sources, refuses outside its corpus, never
+- Gemini answers *only* from retrieved context, cites sources, refuses outside its corpus, never
   issues a lending decision — architecturally separate from the scoring path.
 - Screenshot a Q&A turn with its cited source.
 
@@ -68,7 +68,7 @@ Keep each snippet under ~15 lines; narrate what regulatory/responsible-AI requir
   so CI/local runs never need a live Postgres connection.
 - JWT auth + role gating (officer / compliance / admin), input validation, no secrets in code.
 - Two real bugs found via manual integration testing (not just unit tests) and fixed: unhandled
-  Claude/embedding API errors were leaking as raw 500s — now clean, catchable errors. Good
+  Gemini/embedding API errors were leaking as raw 500s — now clean, catchable errors. Good
   evidence of an actual end-to-end verification pass, not just "tests pass."
 
 ## 11. What worked / what was challenging

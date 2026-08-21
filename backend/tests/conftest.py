@@ -3,7 +3,7 @@ import os
 # Must be set before any `app.*` module is imported (app.config validates eagerly on first use).
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("JWT_SECRET", "test-secret-not-for-production-use-only-32bytes-plus")
-os.environ.setdefault("ANTHROPIC_API_KEY", "")
+os.environ.setdefault("GEMINI_API_KEY", "")
 os.environ.setdefault("CORS_ORIGINS", "http://localhost:5173")
 
 import pytest
